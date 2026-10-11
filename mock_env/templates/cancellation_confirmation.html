@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Cancellation Confirmed — Enterprise Portal</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f8; margin: 0; padding: 40px; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .success-banner { background: #c6f6d5; border-left: 4px solid #38a169; color: #22543d; padding: 16px; margin-bottom: 24px; border-radius: 4px; }
+        .success-banner h2 { margin: 0 0 8px 0; font-size: 18px; }
+        .ref-box { background: #edf2f7; padding: 12px; border-radius: 4px; font-family: monospace; font-size: 16px; margin-bottom: 20px; color: #2d3748; }
+        .nav-link { margin-top: 20px; text-align: center; font-size: 14px; }
+        .nav-link a { color: #3182ce; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="cancellation-confirmation-banner" class="success-banner">
+            <h2>Application Cancelled Successfully!</h2>
+            <p style="margin: 0; font-size: 14px;">The application revocation request has been acknowledged. Reference: <strong>{{ reference_id }}</strong></p>
+        </div>
+
+        <div class="ref-box" id="ref-display">
+            Revocation Target: <strong>{{ reference_id }}</strong>
+        </div>
+
+        <div class="nav-link">
+            <a href="/portal/status-lookup?reference={{ reference_id }}" id="link-verify-status">Verify application state in status lookup &rarr;</a>
+        </div>
+    </div>
+</body>
+</html>

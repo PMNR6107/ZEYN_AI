@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Enterprise Portal — Vendor Registration</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f8; margin: 0; padding: 40px; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        h1 { font-size: 22px; color: #1a202c; margin-bottom: 20px; }
+        .form-group { margin-bottom: 16px; }
+        label { display: block; font-size: 14px; font-weight: 600; color: #4a5568; margin-bottom: 6px; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 4px; box-sizing: border-box; font-size: 14px; }
+        button { background: #3182ce; color: white; padding: 12px 20px; border: none; border-radius: 4px; font-size: 15px; font-weight: 600; cursor: pointer; width: 100%; }
+        button:hover { background: #2b6cb0; }
+        .error-banner { background: #fed7d7; border-left: 4px solid #e53e3e; color: #9b2c2c; padding: 12px; margin-bottom: 20px; border-radius: 4px; font-size: 14px; }
+        .nav-link { margin-top: 20px; text-align: center; font-size: 13px; }
+        .nav-link a { color: #3182ce; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Vendor Registration Portal</h1>
+        
+        {% if error_message %}
+        <div id="validation-error-banner" class="error-banner">
+            <strong>Error:</strong> {{ error_message }}
+        </div>
+        {% endif %}
+
+        <form action="/portal/vendor-registration" method="POST">
+            <div class="form-group">
+                <label for="company_name">Company Legal Name</label>
+                <input type="text" id="company_name" name="company_name" value="{{ form_data.company_name or '' }}" required placeholder="e.g. Acme Logistics Corp">
+            </div>
+
+            <div class="form-group">
+                <label for="tax_id">Tax Identification Number (TIN / EIN)</label>
+                <input type="text" id="tax_id" name="tax_id" value="{{ form_data.tax_id or '' }}" required placeholder="e.g. 12-3456789">
+            </div>
+
+            <div class="form-group">
+                <label for="email">Corporate Contact Email</label>
+                <input type="email" id="email" name="email" value="{{ form_data.email or '' }}" required placeholder="vendor@acme.com">
+            </div>
+
+            <div class="form-group">
+                <label for="service_tier">Service Tier</label>
+                <select id="service_tier" name="service_tier">
+                    <option value="STANDARD">Standard Supplier</option>
+                    <option value="STRATEGIC">Strategic Enterprise Partner</option>
+                </select>
+            </div>
+
+            {% if fault_mode == "LAYOUT_SHIFT" %}
+            <button type="submit" id="btn-submit-shifted-v2" name="btn-submit-v2" style="background: #2b6cb0;">Submit Registration Application</button>
+            {% else %}
+            <button type="submit" id="btn-submit-vendor" name="submit_action">Submit Vendor Application</button>
+            {% endif %}
+        </form>
+
+        <div class="nav-link">
+            <a href="/portal/status-lookup" id="link-status-lookup">Looking for an existing application? Check status here &rarr;</a>
+        </div>
+    </div>
+</body>
+</html>

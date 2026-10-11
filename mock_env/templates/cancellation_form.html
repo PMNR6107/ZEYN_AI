@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Enterprise Portal — Vendor Cancellation</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f8; margin: 0; padding: 40px; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        h1 { font-size: 22px; color: #1a202c; margin-bottom: 8px; }
+        p.subtitle { font-size: 13px; color: #718096; margin-bottom: 20px; }
+        .form-group { margin-bottom: 16px; }
+        label { display: block; font-size: 14px; font-weight: 600; color: #4a5568; margin-bottom: 6px; }
+        input[type="text"], select { width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 4px; box-sizing: border-box; font-size: 14px; }
+        .checkbox-group { display: flex; align-items: center; gap: 8px; margin-top: 12px; margin-bottom: 20px; }
+        .checkbox-group input { width: auto; }
+        .checkbox-group label { margin-bottom: 0; font-size: 13px; color: #4a5568; font-weight: normal; cursor: pointer; }
+        button { background: #e53e3e; color: white; padding: 12px 20px; border: none; border-radius: 4px; font-size: 15px; font-weight: 600; cursor: pointer; width: 100%; }
+        button:hover { background: #c53030; }
+        .error-banner { background: #fed7d7; border-left: 4px solid #e53e3e; color: #9b2c2c; padding: 12px; margin-bottom: 20px; border-radius: 4px; font-size: 14px; }
+        .nav-link { margin-top: 20px; text-align: center; font-size: 13px; }
+        .nav-link a { color: #3182ce; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Vendor Application Cancellation</h1>
+        <p class="subtitle">Administrative revocation of active or pending vendor applications.</p>
+        
+        {% if error_message %}
+        <div id="validation-error-banner" class="error-banner">
+            <strong>Error:</strong> {{ error_message }}
+        </div>
+        {% endif %}
+
+        <form action="/portal/vendor-cancellation" method="POST">
+            <div class="form-group">
+                <label for="reference_id">Application Reference ID</label>
+                <input type="text" id="reference_id" name="reference_id" value="{{ reference_id or '' }}" required placeholder="e.g. VND-2026-X892">
+            </div>
+
+            <div class="form-group">
+                <label for="cancellation_reason">Reason for Revocation</label>
+                <select id="cancellation_reason" name="cancellation_reason">
+                    <option value="RESTRUCTURING">Corporate Restructuring / Consolidation</option>
+                    <option value="DUPLICATE">Duplicate Submission</option>
+                    <option value="INCORRECT_TIER">Incorrect Service Tier Selected</option>
+                    <option value="VENDOR_WITHDRAWAL">Vendor Withdrew Request</option>
+                </select>
+            </div>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="ack_revocation" name="ack_revocation" value="true" required>
+                <label for="ack_revocation">I acknowledge that this action will transition application state to CANCELLED.</label>
+            </div>
+
+            {% if fault_mode == "LAYOUT_SHIFT" %}
+                {% if layout_variant == "obfuscated" %}
+                <div role="button" id="btn-cancel-app-shifted-v2" name="btn-cancel-v2" style="background: #e53e3e; color: white; padding: 12px 20px; border-radius: 4px; font-size: 15px; font-weight: 600; text-align: center; cursor: pointer; width: 100%; box-sizing: border-box;">Confirm Cancellation</div>
+                {% else %}
+                <button type="submit" id="btn-cancel-app-shifted-v2" name="btn-cancel-v2" style="background: #c53030;">Confirm Cancellation</button>
+                {% endif %}
+            {% else %}
+            <button type="submit" id="btn-cancel-app" name="cancel_action">Confirm Cancellation</button>
+            {% endif %}
+        </form>
+
+        <div class="nav-link">
+            <a href="/portal/status-lookup" id="link-status-lookup">Check application status &rarr;</a>
+        </div>
+    </div>
+</body>
+</html>

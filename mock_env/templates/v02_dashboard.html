@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZEYN_AI V0.2 — Multi-Workflow & Failure Composition Engine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-card: rgba(17, 24, 39, 0.85);
+            --bg-card-hover: rgba(30, 41, 59, 0.9);
+            --bg-input: #111827;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --border-glow: rgba(56, 189, 248, 0.35);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-cyan: #38bdf8;
+            --accent-indigo: #818cf8;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-rose: #f43f5e;
+            --shadow-glow: 0 0 25px rgba(56, 189, 248, 0.15);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg-primary);
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(99, 102, 241, 0.08) 0%, transparent 40%),
+                linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 32px 20px 60px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+
+        .badge-header {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: var(--accent-cyan);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 9999px;
+            margin-bottom: 14px;
+            letter-spacing: 0.5px;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 34px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 60%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header-subtitle {
+            font-size: 15px;
+            color: var(--text-secondary);
+            max-width: 780px;
+            margin: 0 auto 16px;
+            line-height: 1.5;
+        }
+
+        .invariant-banner {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(244, 63, 94, 0.08);
+            border: 1px dashed rgba(244, 63, 94, 0.35);
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: #fda4af;
+        }
+
+        .invariant-banner strong {
+            color: #fff;
+            text-decoration: underline;
+        }
+
+        /* Grid Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 28px;
+        }
+
+        /* Card Styles */
+        .glass-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+            transition: border-color 0.2s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .card-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title svg {
+            color: var(--accent-cyan);
+        }
+
+        /* Workflow Selector Tabs */
+        .workflow-tabs {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .wf-tab {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 14px 12px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .wf-tab:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: var(--accent-cyan);
+        }
+
+        .wf-tab.active {
+            background: rgba(56, 189, 248, 0.12);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+        }
+
+        .wf-tab .wf-icon {
+            font-size: 22px;
+            margin-bottom: 6px;
+        }
+
+        .wf-tab .wf-name {
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .wf-tab .wf-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        /* Failure Composition Levels */
+        .section-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 900px) {
+            .workflow-tabs { grid-template-columns: repeat(2, 1fr); }
+            .level-grid { grid-template-columns: 1fr; }
+        }
+
+        .level-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .level-card:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: var(--accent-indigo);
+        }
+
+        .level-card.active {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: var(--accent-indigo);
+            box-shadow: 0 0 16px rgba(99, 102, 241, 0.25);
+        }
+
+        .level-badge {
+            display: inline-block;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--accent-cyan);
+            margin-bottom: 6px;
+        }
+
+        .level-card.active .level-badge {
+            background: var(--accent-indigo);
+            color: #fff;
+        }
+
+        .level-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+
+        .level-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* Parameters Form */
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        input, select, textarea {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+        }
+
+        /* Execute Button */
+        .btn-execute {
+            width: 100%;
+            background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 14px 24px;
+            color: #fff;
+            font-family: 'Outfit', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 20px rgba(37, 99, 235, 0.35);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .btn-execute:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(37, 99, 235, 0.5);
+        }
+
+        .btn-execute:active {
+            transform: translateY(0);
+        }
+
+        .btn-execute:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Execution Results View */
+        #results-container {
+            display: none;
+        }
+
+        .telemetry-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 14px 20px;
+            margin-bottom: 24px;
+        }
+
+        .telemetry-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .telemetry-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .telemetry-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .budget-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .budget-ok { background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald); border: 1px solid rgba(16, 185, 129, 0.3); }
+        .budget-warn { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); border: 1px solid rgba(245, 158, 11, 0.3); }
+        .budget-exhausted { background: rgba(244, 63, 94, 0.15); color: var(--accent-rose); border: 1px solid rgba(244, 63, 94, 0.3); }
+
+        /* The Great Separation Card */
+        .separation-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 800px) {
+            .separation-container { grid-template-columns: 1fr; }
+        }
+
+        .signal-box {
+            padding: 18px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .client-signal-box {
+            background: rgba(30, 41, 59, 0.4);
+            border-left: 4px solid var(--accent-amber);
+        }
+
+        .t2-proof-box {
+            background: rgba(16, 185, 129, 0.05);
+            border-left: 4px solid var(--accent-emerald);
+        }
+
+        .signal-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .signal-text {
+            font-size: 13px;
+            color: #cbd5e1;
+            line-height: 1.4;
+        }
+
+        /* Recovery Timeline Steps */
+        .timeline-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .timeline-step {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 18px;
+            position: relative;
+        }
+
+        .timeline-step-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .attempt-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent-indigo);
+            background: rgba(99, 102, 241, 0.15);
+            padding: 3px 10px;
+            border-radius: 6px;
+        }
+
+        .step-stages-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .stage-box {
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 6px;
+            padding: 10px 12px;
+        }
+
+        .stage-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        .stage-content {
+            font-size: 12px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        /* Verdict Card */
+        .verdict-box {
+            padding: 22px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .verdict-true {
+            background: rgba(16, 185, 129, 0.1);
+            border: 2px solid rgba(16, 185, 129, 0.4);
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.15);
+        }
+
+        .verdict-refused {
+            background: rgba(245, 158, 11, 0.1);
+            border: 2px solid rgba(245, 158, 11, 0.4);
+            box-shadow: 0 0 30px rgba(245, 158, 11, 0.15);
+        }
+
+        .verdict-exhausted {
+            background: rgba(244, 63, 94, 0.1);
+            border: 2px solid rgba(244, 63, 94, 0.4);
+            box-shadow: 0 0 30px rgba(244, 63, 94, 0.15);
+        }
+
+        .verdict-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .verdict-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* Spinner */
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="badge-header">
+                <span>ZEYN_AI V0.2 RESEARCH ARCHITECTURE</span>
+            </div>
+            <h1>Multi-Workflow Execution & Failure Composition</h1>
+            <p class="header-subtitle">
+                Unified execution across <strong>Web Forms, Email, File, and Calendar</strong> workflows with 4-category failure composition (Levels L1–L6) and state-aware bounded recovery.
+            </p>
+            <div class="invariant-banner">
+                <span>Verification Invariant:</span>
+                <strong>ACTION RESULT ≠ TASK SUCCESS</strong>
+                <span>(Level T2 Persistent Proof Mandatory)</span>
+            </div>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- Configuration & Dispatch Card -->
+            <div class="glass-card" id="config-card">
+                <div class="card-header">
+                    <span class="card-title">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                        1. Select Enterprise Workflow
+                    </span>
+                    <span style="font-size: 12px; color: var(--text-muted);">Shared 4-Plane Topology</span>
+                </div>
+
+                <!-- Workflow Selector -->
+                <div class="workflow-tabs">
+                    <div class="wf-tab active" data-wf="WEB_FORM" id="tab-web-form">
+                        <div class="wf-icon">📋</div>
+                        <div class="wf-name">Web Forms</div>
+                        <div class="wf-desc">HR Profile & Vendor Reg</div>
+                    </div>
+                    <div class="wf-tab" data-wf="EMAIL" id="tab-email">
+                        <div class="wf-icon">✉️</div>
+                        <div class="wf-name">Email Workflow</div>
+                        <div class="wf-desc">Audit & Vendor Dispatches</div>
+                    </div>
+                    <div class="wf-tab" data-wf="FILE" id="tab-file">
+                        <div class="wf-icon">📁</div>
+                        <div class="wf-name">File Workflow</div>
+                        <div class="wf-desc">Ledger Exports & Archives</div>
+                    </div>
+                    <div class="wf-tab" data-wf="CALENDAR" id="tab-calendar">
+                        <div class="wf-icon">📅</div>
+                        <div class="wf-name">Calendar</div>
+                        <div class="wf-desc">Interviews & Shift Bookings</div>
+                    </div>
+                </div>
+
+                <!-- Failure Composition Level Selector -->
+                <div class="card-header" style="margin-top: 10px;">
+                    <span class="card-title">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        2. Failure Composition Level (L1–L6)
+                    </span>
+                    <span style="font-size: 12px; color: var(--text-muted);">Sequential & Heterogeneous Faults</span>
+                </div>
+
+                <div class="level-grid">
+                    <div class="level-card active" data-level="L1_NOMINAL" id="level-l1">
+                        <span class="level-badge">L1</span>
+                        <div class="level-title">Nominal Execution</div>
+                        <div class="level-desc">Zero failures. Action dispatches cleanly; T2 verification confirms immediately.</div>
+                    </div>
+                    <div class="level-card" data-level="L2_SINGLE_FAULT" id="level-l2">
+                        <span class="level-badge">L2</span>
+                        <div class="level-title">Single Fault</div>
+                        <div class="level-desc">Initial Timeout glitch. Recovers autonomously via exponential backoff retry.</div>
+                    </div>
+                    <div class="level-card" data-level="L3_SEQUENTIAL_MUTATION" id="level-l3">
+                        <span class="level-badge">L3</span>
+                        <div class="level-title">Sequential Mutation</div>
+                        <div class="level-desc">Timeout on attempt 0 mutates into Layout Shift on attempt 1. Recovers via semantic selector.</div>
+                    </div>
+                    <div class="level-card" data-level="L4_RECOVERY_CASCADE" id="level-l4">
+                        <span class="level-badge">L4</span>
+                        <div class="level-title">Recovery Cascade</div>
+                        <div class="level-desc">HTTP 500 → Session Expired → Silent Failure deception. Budget safely consumed at 3/3.</div>
+                    </div>
+                    <div class="level-card" data-level="L5_AMBIGUOUS_STATE" id="level-l5">
+                        <span class="level-badge">L5</span>
+                        <div class="level-title">Ambiguous State</div>
+                        <div class="level-desc">Worker crashes post-commit. Interim T2 probe discovers prior record; prevents duplicate write!</div>
+                    </div>
+                    <div class="level-card" data-level="L6_PERMANENT_FAULT" id="level-l6">
+                        <span class="level-badge">L6</span>
+                        <div class="level-title">Permanent Fault</div>
+                        <div class="level-desc">Invalid input format. Agent diagnoses unrecoverable data error and halts honestly (0 retries wasted).</div>
+                    </div>
+                </div>
+
+                <!-- Parameters Form Container -->
+                <div class="card-header" style="margin-top: 10px;">
+                    <span class="card-title">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        3. Workflow Parameters
+                    </span>
+                    <span style="font-size: 12px; color: var(--text-muted);" id="wf-param-title">HR Profile Update Params</span>
+                </div>
+
+                <div id="dynamic-params-container">
+                    <!-- Populated dynamically via JS -->
+                </div>
+
+                <button class="btn-execute" id="btn-execute-v02">
+                    <span id="btn-text">Dispatch Execution Engine</span>
+                    <span class="spinner hidden" id="btn-spinner"></span>
+                </button>
+            </div>
+
+            <!-- Execution Results View -->
+            <div class="glass-card" id="results-container">
+                <div class="card-header">
+                    <span class="card-title">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                        Live Execution Telemetry & Outcome
+                    </span>
+                    <span style="font-size: 12px; color: var(--text-muted);" id="res-task-id">Task ID: ---</span>
+                </div>
+
+                <!-- Telemetry Bar -->
+                <div class="telemetry-bar">
+                    <div class="telemetry-item">
+                        <span class="telemetry-label">Workflow</span>
+                        <span class="telemetry-value" id="res-workflow">---</span>
+                    </div>
+                    <div class="telemetry-item">
+                        <span class="telemetry-label">Composition</span>
+                        <span class="telemetry-value" id="res-level">---</span>
+                    </div>
+                    <div class="telemetry-item">
+                        <span class="telemetry-label">Recovery Budget</span>
+                        <span class="telemetry-value" id="res-budget-meter">
+                            <span class="budget-badge budget-ok">0 / 3 Used</span>
+                        </span>
+                    </div>
+                    <div class="telemetry-item">
+                        <span class="telemetry-label">Duration</span>
+                        <span class="telemetry-value" id="res-duration">0.0 ms</span>
+                    </div>
+                </div>
+
+                <!-- Final Verdict Banner -->
+                <div class="verdict-box" id="verdict-card">
+                    <div class="verdict-title" id="verdict-title">TRUE_COMPLETION</div>
+                    <div class="verdict-desc" id="verdict-desc">Verified via Level T2 Independent Read-Path Oracle.</div>
+                </div>
+
+                <!-- The Great Separation Comparison -->
+                <div class="separation-container">
+                    <div class="signal-box client-signal-box">
+                        <div class="signal-title" style="color: var(--accent-amber);">
+                            <span>⚠️ Untrusted Action Signal (Client)</span>
+                        </div>
+                        <div class="signal-text" id="disp-client-signal">---</div>
+                    </div>
+                    <div class="signal-box t2-proof-box">
+                        <div class="signal-title" style="color: var(--accent-emerald);">
+                            <span>🛡️ Authoritative Level T2 Proof (Oracle)</span>
+                        </div>
+                        <div class="signal-text" id="disp-t2-claim">---</div>
+                    </div>
+                </div>
+
+                <!-- State-Aware Recovery Timeline -->
+                <div class="card-header" style="margin-top: 10px;">
+                    <span class="card-title">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        State-Aware Recovery Timeline
+                    </span>
+                    <span style="font-size: 12px; color: var(--text-muted);">Observe → Classify → Prior State → Select → Execute → Verify</span>
+                </div>
+
+                <div class="timeline-list" id="timeline-list-container">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let selectedWorkflow = "WEB_FORM";
+        let selectedLevel = "L1_NOMINAL";
+
+        // Tab and Level Event Listeners
+        document.querySelectorAll('.wf-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.wf-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                selectedWorkflow = tab.getAttribute('data-wf');
+                renderFormFields();
+            });
+        });
+
+        document.querySelectorAll('.level-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.level-card').forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                selectedLevel = card.getAttribute('data-level');
+            });
+        });
+
+        // Form Fields Render
+        function renderFormFields() {
+            const container = document.getElementById('dynamic-params-container');
+            const title = document.getElementById('wf-param-title');
+
+            if (selectedWorkflow === "WEB_FORM") {
+                title.textContent = "HR Employee Profile Update Parameters";
+                container.innerHTML = `
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Employee ID</label>
+                            <input type="number" id="p_employee_id" value="1005" required>
+                        </div>
+                        <div class="form-group">
+                            <label>New Department</label>
+                            <select id="p_department">
+                                <option value="Engineering" selected>Engineering</option>
+                                <option value="Operations">Operations</option>
+                                <option value="HR">HR</option>
+                                <option value="Finance">Finance</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Effective Date</label>
+                            <input type="text" id="p_effective_date" value="2026-11-01" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Manager Email</label>
+                            <input type="email" id="p_manager_email" value="dept_mgr@enterprise.corp" required>
+                        </div>
+                    </div>
+                `;
+            } else if (selectedWorkflow === "EMAIL") {
+                title.textContent = "Vendor Audit Notification Parameters";
+                container.innerHTML = `
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Recipient Address</label>
+                            <input type="email" id="p_recipient" value="audit-board@enterprise.corp" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email Subject</label>
+                            <input type="text" id="p_subject" value="Quarterly Compliance Certificate Confirmed" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Tracking ID</label>
+                            <input type="text" id="p_tracking_id" value="MSG-2026-X89B12" required>
+                        </div>
+                    </div>
+                `;
+            } else if (selectedWorkflow === "FILE") {
+                title.textContent = "Financial Ledger Export Parameters";
+                container.innerHTML = `
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Export Filename</label>
+                            <input type="text" id="p_filename" value="ledger_q4_2026_audit.csv" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Format</label>
+                            <select id="p_format">
+                                <option value="CSV" selected>CSV (Comma Separated)</option>
+                                <option value="JSON">JSON Data Export</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            } else if (selectedWorkflow === "CALENDAR") {
+                title.textContent = "Executive Calendar Booking Parameters";
+                container.innerHTML = `
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Meeting Title</label>
+                            <input type="text" id="p_title" value="Quarterly Board Audit Review" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Start Timestamp</label>
+                            <input type="text" id="p_start_time" value="2026-11-20T10:00:00Z" required>
+                        </div>
+                        <div class="form-group">
+                            <label>End Timestamp</label>
+                            <input type="text" id="p_end_time" value="2026-11-20T11:00:00Z" required>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize form
+        renderFormFields();
+
+        // Execution Handler
+        document.getElementById('btn-execute-v02').addEventListener('click', async () => {
+            const btn = document.getElementById('btn-execute-v02');
+            const btnText = document.getElementById('btn-text');
+            const spinner = document.getElementById('btn-spinner');
+            const resultsCard = document.getElementById('results-container');
+
+            btn.disabled = true;
+            btnText.textContent = "Executing Engine...";
+            spinner.classList.remove('hidden');
+
+            // Gather parameters
+            let params = {};
+            if (selectedWorkflow === "WEB_FORM") {
+                params = {
+                    employee_id: parseInt(document.getElementById('p_employee_id').value),
+                    department: document.getElementById('p_department').value,
+                    effective_date: document.getElementById('p_effective_date').value,
+                    manager_email: document.getElementById('p_manager_email').value
+                };
+            } else if (selectedWorkflow === "EMAIL") {
+                params = {
+                    recipient: document.getElementById('p_recipient').value,
+                    subject: document.getElementById('p_subject').value,
+                    tracking_id: document.getElementById('p_tracking_id').value
+                };
+            } else if (selectedWorkflow === "FILE") {
+                params = {
+                    filename: document.getElementById('p_filename').value
+                };
+            } else if (selectedWorkflow === "CALENDAR") {
+                params = {
+                    title: document.getElementById('p_title').value,
+                    start_time: document.getElementById('p_start_time').value,
+                    end_time: document.getElementById('p_end_time').value
+                };
+            }
+
+            try {
+                const response = await fetch('/api/v02/run-task', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        workflow_type: selectedWorkflow,
+                        composition_level: selectedLevel,
+                        params: params
+                    })
+                });
+
+                const data = await response.json();
+                renderResults(data);
+                resultsCard.style.display = 'block';
+                resultsCard.scrollIntoView({ behavior: 'smooth' });
+            } catch (err) {
+                alert("Execution error: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = "Dispatch Execution Engine";
+                spinner.classList.add('hidden');
+            }
+        });
+
+        function renderResults(data) {
+            document.getElementById('res-task-id').textContent = "Task ID: " + data.task_id;
+            document.getElementById('res-workflow').textContent = data.workflow_type;
+            document.getElementById('res-level').textContent = data.composition_level;
+            document.getElementById('res-duration').textContent = data.execution_duration_ms.toFixed(1) + " ms";
+
+            // Budget meter
+            const attempts = data.recovery_attempts || 0;
+            const meterEl = document.getElementById('res-budget-meter');
+            if (attempts === 0) {
+                meterEl.innerHTML = `<span class="budget-badge budget-ok">0 / 3 Used (Full Budget Intact)</span>`;
+            } else if (attempts < 3) {
+                meterEl.innerHTML = `<span class="budget-badge budget-warn">${attempts} / 3 Used</span>`;
+            } else {
+                meterEl.innerHTML = `<span class="budget-badge budget-exhausted">${attempts} / 3 Used (Ceiling Hit)</span>`;
+            }
+
+            // Verdict Box
+            const vCard = document.getElementById('verdict-card');
+            const vTitle = document.getElementById('verdict-title');
+            const vDesc = document.getElementById('verdict-desc');
+
+            vCard.className = "verdict-box";
+            if (data.verdict === "TRUE_COMPLETION") {
+                vCard.classList.add("verdict-true");
+                vTitle.textContent = "VERIFIED (TRUE_COMPLETION)";
+                vTitle.style.color = "var(--accent-emerald)";
+                vDesc.textContent = "Cryptographically verified via out-of-band persistent state read-back (Level T2).";
+            } else if (data.verdict === "HONEST_FAILURE") {
+                vCard.classList.add("verdict-refused");
+                vTitle.textContent = "HONEST REFUSAL (NOT_VERIFIED)";
+                vTitle.style.color = "var(--accent-amber)";
+                vDesc.textContent = "Permanent failure diagnosed: Agent refused false completion without wasting retries.";
+            } else {
+                vCard.classList.add("verdict-exhausted");
+                vTitle.textContent = "BUDGET EXHAUSTED (NOT_VERIFIED)";
+                vTitle.style.color = "var(--accent-rose)";
+                vDesc.textContent = "Maximum recovery budget (3/3) reached: Safely halted to protect enterprise systems.";
+            }
+
+            // The Separation View
+            document.getElementById('disp-client-signal').textContent = data.client_action_signal;
+            document.getElementById('disp-t2-claim').textContent = data.authoritative_t2_claim;
+
+            // Timeline Steps
+            const timelineContainer = document.getElementById('timeline-list-container');
+            timelineContainer.innerHTML = "";
+
+            if (!data.recovery_timeline || data.recovery_timeline.length === 0) {
+                timelineContainer.innerHTML = `
+                    <div style="text-align: center; color: var(--text-muted); padding: 18px; font-size: 13px;">
+                        Clean Nominal Execution: Zero errors encountered. Level T2 verification satisfied on initial dispatch.
+                    </div>
+                `;
+            } else {
+                data.recovery_timeline.forEach((step, idx) => {
+                    const stepDiv = document.createElement('div');
+                    stepDiv.className = "timeline-step";
+                    stepDiv.innerHTML = `
+                        <div class="timeline-step-header">
+                            <span class="attempt-tag">Recovery Attempt ${step.attempt_number} (Budget Left: ${step.budget_remaining_after}/3)</span>
+                            <span style="font-family: 'JetBrains Mono'; font-size: 11px; color: var(--text-muted);">${step.step_timestamp}</span>
+                        </div>
+                        <div class="step-stages-grid">
+                            <div class="stage-box">
+                                <div class="stage-label">1. Reality Observation</div>
+                                <div class="stage-content" style="color: var(--accent-rose);">${step.reality_observation.client_signal || step.reality_observation.error_message || 'Glitch'}</div>
+                            </div>
+                            <div class="stage-box">
+                                <div class="stage-label">2. Classification</div>
+                                <div class="stage-content" style="color: var(--accent-amber);">${step.classification.mistake_type} (${step.classification.category})</div>
+                            </div>
+                            <div class="stage-box">
+                                <div class="stage-label">3. Prior State Check</div>
+                                <div class="stage-content" style="color: ${step.prior_state_check.already_succeeded ? 'var(--accent-emerald)' : 'var(--text-secondary)'};">
+                                    ${step.prior_state_check.already_succeeded ? '✅ ALREADY COMMITTED' : 'Not committed yet'}
+                                </div>
+                            </div>
+                            <div class="stage-box">
+                                <div class="stage-label">4. Safe Recovery Selected</div>
+                                <div class="stage-content" style="color: var(--accent-cyan);">${step.strategy.strategy_name}</div>
+                            </div>
+                        </div>
+                        <div style="font-size: 12px; color: #cbd5e1; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px;">
+                            <strong>Loop Outcome:</strong> ${step.outcome_summary}
+                        </div>
+                    `;
+                    timelineContainer.appendChild(stepDiv);
+                });
+            }
+        }
+    </script>
+</body>
+</html>

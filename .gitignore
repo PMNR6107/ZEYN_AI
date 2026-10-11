@@ -1,0 +1,72 @@
+# Python & Environment
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+test-results/
+playwright-report/
+.coverage
+htmlcov/
+
+# Secrets, Environment & Credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.token
+*credentials*.json
+*token*.json
+tokens/
+credentials/
+.zeyn/
+
+# IDE & Editor State
+.vscode/
+.idea/
+.agents/
+
+# Databases, Storage & Logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.sql
+taskpilot.db
+zeyn_mock.db
+zeyn_state.db
+zeyn_ai.session.sql
+
+# Private Datasets, Archives, Models & Operational Events
+data/
+events/
+models/checkpoints/
+scratch/
+ZEYN_Comprehensive_Intelligence_Dataset_v2_100k.zip
+ZEYN_Overnight_300_Email_200_Calendar_Package.zip
+ZEYN_V1_0_MANUAL_50_TASK_ACCEPTANCE.json
+ZEYN_V1_0_MANUAL_50_TASK_ACCEPTANCE.md
+
+# Benchmarks & Operational Diagnostics
+benchmark/
+benchmarks/
+benchmark_results.json
+reports/
+check_gemini.py
+check_stats.py
+check_workflow.py
+
+# Unreviewed Research, Audit & Operational Reports
+/*REPORT*.md
+/DRIVE_PREFREEZE_POSTFREEZE_REPORT.md
+/DRIVE_PREFREEZE_POSTFREEZE_AUDIT.md
+/DRIVE_RANDOMIZED_PREFREEZE_POSTFREEZE_AUDIT.md
+/VIVA_DEFENSE_PREPARATION_GUIDE.md
+/RAW_COMMAND_VERIFICATION_LOG.md
+docs/

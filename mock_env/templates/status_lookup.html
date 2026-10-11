@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Application Status Lookup — Enterprise Portal</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f8; margin: 0; padding: 40px; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        h1 { font-size: 20px; color: #1a202c; margin-bottom: 20px; }
+        .form-group { margin-bottom: 16px; }
+        label { display: block; font-size: 14px; font-weight: 600; color: #4a5568; margin-bottom: 6px; }
+        input { width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 4px; box-sizing: border-box; font-size: 14px; }
+        button { background: #3182ce; color: white; padding: 10px 18px; border: none; border-radius: 4px; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .result-box { margin-top: 24px; padding: 16px; border-radius: 6px; }
+        .found { background: #ebf8ff; border: 1px solid #bee3f8; color: #2b6cb0; }
+        .not-found { background: #fff5f5; border: 1px solid #fed7d7; color: #c53030; }
+        .field { margin-bottom: 8px; font-size: 14px; }
+        .field strong { color: #2d3748; }
+        .nav-link { margin-top: 20px; font-size: 13px; }
+        .nav-link a { color: #3182ce; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Independent Status Verification</h1>
+        <p style="font-size: 13px; color: #718096; margin-bottom: 20px;">Query backend database state directly by reference ID.</p>
+
+        <form action="/portal/status-lookup" method="GET">
+            <div class="form-group">
+                <label for="reference">Reference Identifier</label>
+                <input type="text" id="reference" name="reference" value="{{ reference or '' }}" required placeholder="e.g. VND-2026-X892">
+            </div>
+            <button type="submit" id="btn-query-status">Query Application State</button>
+        </form>
+
+        {% if queried %}
+            {% if application %}
+            <div id="status-record-found" class="result-box found">
+                <div class="field"><strong>Status:</strong> <span id="record-status">{{ application.status }}</span></div>
+                <div class="field"><strong>Reference:</strong> <span id="record-reference">{{ application.reference_id }}</span></div>
+                <div class="field"><strong>Company:</strong> <span id="record-company">{{ application.company_name }}</span></div>
+                <div class="field"><strong>Registered At:</strong> <span>{{ application.created_at }}</span></div>
+            </div>
+            {% elif profile_update %}
+            <div id="status-record-found" class="result-box found">
+                <div class="field"><strong>Status:</strong> <span id="record-status">{{ profile_update.status }}</span></div>
+                <div class="field"><strong>Reference:</strong> <span id="record-reference">{{ profile_update.update_id }}</span></div>
+                <div class="field"><strong>Employee ID:</strong> <span>{{ profile_update.employee_id }}</span></div>
+                <div class="field"><strong>Department:</strong> <span>{{ profile_update.department }}</span></div>
+                <div class="field"><strong>Effective Date:</strong> <span>{{ profile_update.effective_date }}</span></div>
+                <div class="field"><strong>Applied At:</strong> <span>{{ profile_update.created_at }}</span></div>
+            </div>
+            {% else %}
+            <div id="status-record-not-found" class="result-box not-found">
+                <strong>NOT FOUND:</strong> No record exists with reference ID <code>{{ reference }}</code> in persisted storage.
+            </div>
+            {% endif %}
+        {% endif %}
+
+        <div class="nav-link">
+            <a href="/portal/vendor-registration">&larr; Back to Registration Form</a>
+        </div>
+    </div>
+</body>
+</html>

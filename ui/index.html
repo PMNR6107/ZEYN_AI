@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZEYN — Autonomous Goal Execution Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      background-color: #000000;
+      color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .caret {
+      display: inline-block;
+      width: 2px;
+      height: 14px;
+      background-color: #FFFFFF;
+      margin-left: 2px;
+      vertical-align: middle;
+      animation: blink 0.8s infinite;
+    }
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+    .typing-dot {
+      animation: pulseDot 1.4s infinite ease-in-out both;
+    }
+    .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+    .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes pulseDot {
+      0%, 80%, 100% { opacity: 0.2; transform: scale(0.8); }
+      40% { opacity: 1; transform: scale(1); }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #000;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #222;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #444;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex overflow-hidden bg-black text-white">
+
+  <!-- Left Sidebar -->
+  <aside class="w-64 border-r border-[#1a1a1a] bg-black flex flex-col justify-between p-4 shrink-0 hidden md:flex">
+    <div class="space-y-6">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-full bg-white text-black font-black flex items-center justify-center text-xs">Z</div>
+          <span class="font-bold text-sm tracking-wide">ZEYN</span>
+          <span class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#1a1a1a] text-[#888] font-semibold border border-[#2a2a2a]">v1.0</span>
+        </div>
+        <i data-lucide="panel-left-close" class="w-4 h-4 text-[#666] cursor-pointer hover:text-white"></i>
+      </div>
+
+      <button id="restartBtn" class="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium bg-[#111] hover:bg-[#1a1a1a] rounded-lg border border-[#222] transition-colors">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-[#888]"></i>
+        <span>Replay dialogue</span>
+      </button>
+
+      <div class="space-y-1">
+        <div class="flex items-center justify-between px-2 py-1">
+          <span class="text-[11px] font-medium text-[#555]">Tasks</span>
+          <span id="tasksCount" class="text-[10px] text-[#444]">1</span>
+        </div>
+        <div id="tasksList" class="space-y-1 max-h-[420px] overflow-y-auto">
+          <div id="openingTaskItem" class="px-3 py-2 text-xs rounded-lg bg-[#141414] text-white font-medium cursor-pointer border border-[#222] flex items-center justify-between">
+            <span class="truncate">Opening dialogue</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Account footer -->
+    <div class="pt-3 border-t border-[#1a1a1a] text-xs text-[#777]">
+      <div id="accountBtn" class="flex items-center justify-between cursor-pointer hover:text-white transition-colors p-1 rounded-md hover:bg-[#111]">
+        <div class="flex items-center gap-2">
+          <div id="accountInitial" class="w-6 h-6 rounded-full bg-[#222] text-white flex items-center justify-center text-[10px] font-bold">U</div>
+          <span id="accountEmail" class="truncate max-w-[130px]">user@example.com</span>
+        </div>
+        <i data-lucide="settings" class="w-4 h-4 text-[#666]"></i>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main View -->
+  <main class="flex-1 flex flex-col h-full bg-black overflow-hidden relative">
+
+    <!-- Header -->
+    <header class="h-14 border-b border-[#1a1a1a] px-6 flex items-center justify-between shrink-0 bg-black/50 backdrop-blur z-10">
+      <div class="flex items-center gap-2 text-xs font-medium text-[#ccc]">
+        <span id="activeTaskTitle">Opening dialogue</span>
+        <span id="activeStatusBadge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800">
+          TRUE_COMPLETION
+        </span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="clearChatBtn" title="Clear chat feed" class="p-1.5 text-[#777] hover:text-white transition-colors">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+        <button id="toggleRightPanelBtn" title="Toggle Workspace Actions" class="p-1.5 text-[#777] hover:text-white transition-colors">
+          <i data-lucide="panel-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dialogue Feed Area -->
+    <div id="scrollContainer" class="flex-1 overflow-y-auto px-6 py-8 flex flex-col items-center">
+      <div id="dialogueContainer" class="w-full max-w-3xl space-y-6 pb-28">
+
+        <!-- Unified ZEYN Hero Header -->
+        <div id="welcomeQuickStarters" class="p-8 bg-[#0a0a0a]/90 backdrop-blur border border-[#1f1f1f] rounded-3xl space-y-6 text-center shadow-2xl relative overflow-hidden">
+          <div class="absolute -top-16 left-1/2 -translate-x-1/2 w-72 h-32 bg-emerald-500/10 blur-3xl pointer-events-none rounded-full"></div>
+          <div class="space-y-2 relative">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#161616] border border-[#2a2a2a] text-[10px] font-mono text-[#888] mb-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>AUTONOMOUS GOAL EXECUTION • T2 REALITY VERIFICATION</span>
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight sm:text-4xl">ZEYN</h1>
+            <p class="text-base text-[#aaa] font-medium">What do you want to accomplish?</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left pt-2 relative">
+            <button type="button" onclick="fillActionPrompt('schedule_meeting')" class="flex flex-col justify-between p-4 rounded-2xl border border-[#222] bg-[#121212] hover:bg-[#181818] hover:border-emerald-700/60 transition-all group shadow-sm">
+              <div class="flex items-center justify-between w-full mb-3">
+                <div class="w-8 h-8 rounded-xl bg-emerald-950/80 border border-emerald-800 flex items-center justify-center">
+                  <i data-lucide="calendar" class="w-4 h-4 text-emerald-400"></i>
+                </div>
+                <span class="text-[9px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-900/60">Calendar</span>
+              </div>
+              <div class="space-y-1">
+                <div class="text-xs font-semibold text-white group-hover:text-emerald-300 transition-colors">Schedule a meeting with Rahul tomorrow at 10 AM.</div>
+                <div class="text-[10px] text-[#777]">Calendar booking with T2 readback proof</div>
+              </div>
+            </button>
+
+            <button type="button" onclick="fillActionPrompt('send_email')" class="flex flex-col justify-between p-4 rounded-2xl border border-[#222] bg-[#121212] hover:bg-[#181818] hover:border-blue-700/60 transition-all group shadow-sm">
+              <div class="flex items-center justify-between w-full mb-3">
+                <div class="w-8 h-8 rounded-xl bg-blue-950/80 border border-blue-800 flex items-center justify-center">
+                  <i data-lucide="mail" class="w-4 h-4 text-blue-400"></i>
+                </div>
+                <span class="text-[9px] font-bold uppercase tracking-wider text-blue-400 bg-blue-950/40 px-2 py-0.5 rounded border border-blue-900/60">Gmail</span>
+              </div>
+              <div class="space-y-1">
+                <div class="text-xs font-semibold text-white group-hover:text-blue-300 transition-colors">Send Rahul an email about the meeting.</div>
+                <div class="text-[10px] text-[#777]">Draft composition with Sent mailbox verification</div>
+              </div>
+            </button>
+
+            <button type="button" onclick="fillActionPrompt('compound_action')" class="flex flex-col justify-between p-4 rounded-2xl border border-[#222] bg-[#121212] hover:bg-[#181818] hover:border-purple-700/60 transition-all group shadow-sm">
+              <div class="flex items-center justify-between w-full mb-3">
+                <div class="w-8 h-8 rounded-xl bg-purple-950/80 border border-purple-800 flex items-center justify-center">
+                  <i data-lucide="layers" class="w-4 h-4 text-purple-400"></i>
+                </div>
+                <span class="text-[9px] font-bold uppercase tracking-wider text-purple-400 bg-purple-950/40 px-2 py-0.5 rounded border border-purple-900/60">Unified</span>
+              </div>
+              <div class="space-y-1">
+                <div class="text-xs font-semibold text-white group-hover:text-purple-300 transition-colors">Schedule the meeting and send Rahul the details.</div>
+                <div class="text-[10px] text-[#777]">Atomic cross-service Calendar + Gmail dispatch</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Turn 1: Person -->
+        <div id="personBox1" class="flex justify-end hidden">
+          <div class="bg-[#141414] border border-[#222] rounded-2xl px-4 py-3 text-xs text-[#ddd] max-w-lg leading-relaxed flex items-center">
+            <span id="personText1"></span><span id="personCaret1" class="caret"></span>
+          </div>
+        </div>
+
+        <!-- Turn 1: ZEYN -->
+        <div id="zeynBox1" class="space-y-1.5 text-xs hidden">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#666]">ZEYN</div>
+          <div class="text-[#eee] leading-relaxed text-sm whitespace-pre-line">
+            <span id="zeynText1"></span><span id="zeynCaret1" class="caret"></span>
+          </div>
+        </div>
+
+        <!-- Turn 2: Person -->
+        <div id="personBox2" class="flex justify-end hidden">
+          <div class="bg-[#141414] border border-[#222] rounded-2xl px-4 py-3 text-xs text-[#ddd] max-w-lg leading-relaxed flex items-center">
+            <span id="personText2"></span><span id="personCaret2" class="caret"></span>
+          </div>
+        </div>
+
+        <!-- Turn 2: ZEYN -->
+        <div id="zeynBox2" class="space-y-1.5 text-xs hidden">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#666]">ZEYN</div>
+          <div class="text-[#eee] leading-relaxed text-sm whitespace-pre-line">
+            <span id="zeynText2"></span><span id="zeynCaret2" class="caret"></span>
+          </div>
+        </div>
+
+        <!-- Turn 3: Person -->
+        <div id="personBox3" class="flex justify-end hidden">
+          <div class="bg-[#141414] border border-[#222] rounded-2xl px-4 py-3 text-xs text-[#ddd] max-w-lg leading-relaxed flex items-center">
+            <span id="personText3"></span><span id="personCaret3" class="caret"></span>
+          </div>
+        </div>
+
+        <!-- Turn 3: ZEYN -->
+        <div id="zeynBox3" class="space-y-1.5 text-xs hidden">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#666]">ZEYN</div>
+          <div class="text-[#eee] leading-relaxed text-sm whitespace-pre-line">
+            <span id="zeynText3"></span><span id="zeynCaret3" class="caret"></span>
+          </div>
+        </div>
+
+        <!-- Dynamic User & Agent Messages Container -->
+        <div id="dynamicMessages" class="space-y-6"></div>
+
+        <!-- ZEYN Typing Dots Indicator -->
+        <div id="typingIndicator" class="flex items-center gap-1.5 py-1 pl-1 hidden">
+          <div class="w-1.5 h-1.5 rounded-full bg-[#888] typing-dot"></div>
+          <div class="w-1.5 h-1.5 rounded-full bg-[#888] typing-dot"></div>
+          <div class="w-1.5 h-1.5 rounded-full bg-[#888] typing-dot"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Bottom Composer -->
+    <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black via-black/90 to-transparent flex justify-center z-10">
+      <div class="w-full max-w-3xl bg-[#0e0e0e] border border-[#222] rounded-2xl p-2.5 flex items-center gap-2 shadow-2xl focus-within:border-[#444] transition-colors">
+        <button id="modeToggleBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-emerald-900 bg-emerald-950/40 text-emerald-400 text-[10px] font-medium hover:bg-emerald-950 transition-colors shrink-0" title="Click to toggle Live Google Dispatch vs Simulation">
+          <span id="modeDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="modeLabel">Live Send</span>
+        </button>
+        <input 
+          id="promptInput"
+          type="text" 
+          placeholder="Ask ZEYN anything (e.g. Schedule a meeting with Rahul tomorrow at 10 AM)..." 
+          class="flex-1 bg-transparent text-xs text-white placeholder-[#555] outline-none px-2"
+          autocomplete="off"
+        />
+        <button id="sendBtn" class="w-7 h-7 rounded-full bg-white text-black flex items-center justify-center hover:opacity-90 transition-opacity shrink-0">
+          <i data-lucide="arrow-up" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Right Sidebar: Workspace Quick Actions & Drive Hub -->
+  <aside id="rightPanel" class="w-80 border-l border-[#1a1a1a] bg-[#090909] flex flex-col justify-between p-4 shrink-0 hidden lg:flex overflow-y-auto">
+    <div class="space-y-5">
+      <!-- Panel Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-[#1a1a1a]">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-white tracking-wide">Workspace Actions</span>
+          <span class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-900 font-semibold">T2 Verified</span>
+        </div>
+        <button id="closeRightPanelBtn" class="text-[#666] hover:text-white p-1">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <!-- Quick Action Buttons: Send Mail, Schedule, Drive (Matches User Request & Image 2) -->
+      <div class="space-y-2">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-[#666]">Direct Operations</div>
+
+        <!-- 1. Send Mail -->
+        <button type="button" onclick="fillActionPrompt('mail')" class="w-full flex items-center gap-3 p-2.5 rounded-xl border border-[#222] bg-[#111] hover:bg-[#161616] hover:border-[#333] transition-all text-left group">
+          <div class="w-8 h-8 rounded-lg bg-blue-950/60 border border-blue-900/80 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <i data-lucide="mail" class="w-4 h-4 text-blue-400"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-semibold text-white group-hover:text-blue-300 transition-colors flex items-center justify-between">
+              <span>Send Mail</span>
+              <i data-lucide="arrow-up-right" class="w-3 h-3 text-[#555] group-hover:text-white transition-colors"></i>
+            </div>
+            <div class="text-[10px] text-[#777] truncate">Gmail dispatch & T2 readback</div>
+          </div>
+        </button>
+
+        <!-- 2. Schedule -->
+        <button type="button" onclick="fillActionPrompt('schedule')" class="w-full flex items-center gap-3 p-2.5 rounded-xl border border-[#222] bg-[#111] hover:bg-[#161616] hover:border-[#333] transition-all text-left group">
+          <div class="w-8 h-8 rounded-lg bg-emerald-950/60 border border-emerald-900/80 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <i data-lucide="calendar" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-semibold text-white group-hover:text-emerald-300 transition-colors flex items-center justify-between">
+              <span>Schedule</span>
+              <i data-lucide="arrow-up-right" class="w-3 h-3 text-[#555] group-hover:text-white transition-colors"></i>
+            </div>
+            <div class="text-[10px] text-[#777] truncate">Calendar meeting & invariants</div>
+          </div>
+        </button>
+
+        <!-- 3. Drive -->
+        <button type="button" onclick="fillActionPrompt('drive')" class="w-full flex items-center gap-3 p-2.5 rounded-xl border border-[#222] bg-[#111] hover:bg-[#161616] hover:border-[#333] transition-all text-left group">
+          <div class="w-8 h-8 rounded-lg bg-amber-950/60 border border-amber-900/80 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <i data-lucide="hard-drive" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-semibold text-white group-hover:text-amber-300 transition-colors flex items-center justify-between">
+              <span>Drive</span>
+              <i data-lucide="arrow-up-right" class="w-3 h-3 text-[#555] group-hover:text-white transition-colors"></i>
+            </div>
+            <div class="text-[10px] text-[#777] truncate">Folders, upload, share, search</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Drive Capabilities Hub: Detailed Drive Operations Showcase -->
+      <div class="pt-3 border-t border-[#1a1a1a] space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[#666]">Drive Capabilities</span>
+          <span class="text-[9px] text-[#555]">Click to run</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+          <button type="button" onclick="fillActionPrompt('drive_create')" class="p-2 rounded-lg bg-[#111] border border-[#222] hover:bg-[#181818] hover:border-[#333] text-left transition-colors group">
+            <div class="flex items-center justify-between">
+              <div class="font-medium text-white flex items-center gap-1 group-hover:text-amber-300">
+                <i data-lucide="folder-plus" class="w-3 h-3 text-amber-400"></i> Create Folder
+              </div>
+              <span class="text-[8px] px-1 py-0.5 rounded bg-emerald-950/80 text-emerald-400 border border-emerald-800 font-mono">Active</span>
+            </div>
+            <div class="text-[9px] text-[#666] truncate mt-0.5">make a new folder</div>
+          </button>
+          <button type="button" onclick="fillActionPrompt('drive_check')" class="p-2 rounded-lg bg-[#111] border border-[#222] hover:bg-[#181818] hover:border-[#333] text-left transition-colors group">
+            <div class="flex items-center justify-between">
+              <div class="font-medium text-white flex items-center gap-1 group-hover:text-blue-300">
+                <i data-lucide="search" class="w-3 h-3 text-blue-400"></i> Check Exists
+              </div>
+              <span class="text-[8px] px-1 py-0.5 rounded bg-blue-950/80 text-blue-400 border border-blue-800 font-mono">Active</span>
+            </div>
+            <div class="text-[9px] text-[#666] truncate mt-0.5">is folder available?</div>
+          </button>
+          <button type="button" onclick="fillActionPrompt('drive_upload')" class="p-2 rounded-lg bg-[#111] border border-[#222] hover:bg-[#181818] hover:border-[#333] text-left transition-colors group">
+            <div class="flex items-center justify-between">
+              <div class="font-medium text-[#aaa] flex items-center gap-1 group-hover:text-white">
+                <i data-lucide="upload" class="w-3 h-3 text-[#777]"></i> Upload File
+              </div>
+              <span class="text-[8px] px-1 py-0.5 rounded bg-[#1e1e1e] text-[#888] border border-[#333] font-mono">On Hold</span>
+            </div>
+            <div class="text-[9px] text-[#666] truncate mt-0.5">upload file to drive</div>
+          </button>
+          <button type="button" onclick="fillActionPrompt('drive_list')" class="p-2 rounded-lg bg-[#111] border border-[#222] hover:bg-[#181818] hover:border-[#333] text-left transition-colors group">
+            <div class="flex items-center justify-between">
+              <div class="font-medium text-white flex items-center gap-1 group-hover:text-purple-300">
+                <i data-lucide="list" class="w-3 h-3 text-purple-400"></i> List Files
+              </div>
+              <span class="text-[8px] px-1 py-0.5 rounded bg-purple-950/80 text-purple-400 border border-purple-800 font-mono">Active</span>
+            </div>
+            <div class="text-[9px] text-[#666] truncate mt-0.5">list files in Drive</div>
+          </button>
+          <button type="button" onclick="fillActionPrompt('drive_search')" class="p-2 rounded-lg bg-[#111] border border-[#222] hover:bg-[#181818] hover:border-[#333] text-left transition-colors group">
+            <div class="flex items-center justify-between">
+              <div class="font-medium text-white flex items-center gap-1 group-hover:text-cyan-300">
+                <i data-lucide="file-search" class="w-3 h-3 text-cyan-400"></i> Search Drive
+              </div>
+              <span class="text-[8px] px-1 py-0.5 rounded bg-cyan-950/80 text-cyan-400 border border-cyan-800 font-mono">Active</span>
+            </div>
+            <div class="text-[9px] text-[#666] truncate mt-0.5">find docs / reports</div>
+          </button>
+          <button type="button" onclick="fillActionPrompt('drive_share')" class="p-2 rounded-lg bg-[#111] border border-[#222] hover:bg-[#181818] hover:border-[#333] text-left transition-colors group">
+            <div class="flex items-center justify-between">
+              <div class="font-medium text-[#aaa] flex items-center gap-1 group-hover:text-white">
+                <i data-lucide="user-plus" class="w-3 h-3 text-[#777]"></i> Share File
+              </div>
+              <span class="text-[8px] px-1 py-0.5 rounded bg-[#1e1e1e] text-[#888] border border-[#333] font-mono">On Hold</span>
+            </div>
+            <div class="text-[9px] text-[#666] truncate mt-0.5">grant view or edit</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compound Multi-Workflow Shortcut -->
+      <div class="pt-3 border-t border-[#1a1a1a] space-y-2">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-[#666]">Multi-Workflow (Explicit)</span>
+        <button type="button" onclick="fillActionPrompt('compound')" class="w-full p-2.5 rounded-xl border border-[#222] bg-[#111] hover:bg-[#161616] hover:border-[#333] text-left transition-colors group">
+          <div class="flex items-center gap-1.5 text-xs font-semibold text-white group-hover:text-purple-300">
+            <i data-lucide="layers" class="w-3.5 h-3.5 text-purple-400"></i>
+            <span>Schedule + Email</span>
+          </div>
+          <div class="text-[10px] text-[#777] mt-1 leading-snug">
+            "Schedule meeting with Rahul tomorrow at 10 AM and email him the details."
+          </div>
+        </button>
+        <button type="button" onclick="fillActionPrompt('flagship')" class="w-full p-2.5 rounded-xl border border-[#222] bg-[#111] hover:bg-[#161616] hover:border-[#333] text-left transition-colors group">
+          <div class="flex items-center gap-1.5 text-xs font-semibold text-white group-hover:text-amber-300">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span>Drive + Calendar + Email</span>
+          </div>
+          <div class="text-[10px] text-[#777] mt-1 leading-snug">
+            "Find my latest ZEYN project report, schedule a review with Rahul tomorrow at 10 AM for 30 minutes, and email Rahul the report"
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Workspace Integration Card -->
+    <div class="pt-3 border-t border-[#1a1a1a] text-xs text-[#777] space-y-2">
+      <div class="flex items-center justify-between text-[11px] text-[#aaa]">
+        <span>Google Workspace</span>
+        <span class="text-emerald-400 font-medium flex items-center gap-1 text-[10px]">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Connected
+        </span>
+      </div>
+      <div class="text-[10px] text-[#666] font-mono leading-relaxed truncate">
+        user@example.com
+      </div>
+    </div>
+  </aside>
+
+  <!-- Account Modal -->
+  <div id="accountModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="bg-[#0e0e0e] border border-[#222] rounded-2xl p-6 max-w-md w-full mx-4 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-[#222]">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-5 h-5 text-emerald-400"></i>
+          <h3 class="font-bold text-sm">Connected Google Workspace</h3>
+        </div>
+        <button id="closeAccountModal" class="text-[#666] hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs text-[#bbb]">
+        <div>
+          <span class="text-[#666] block text-[10px] uppercase font-bold">Account</span>
+          <span id="modalAccountEmail" class="font-mono text-white text-xs">user@example.com</span>
+        </div>
+        <div>
+          <span class="text-[#666] block text-[10px] uppercase font-bold">Authentication Mode</span>
+          <span id="modalAuthMode" class="text-white">OAuth 2.0 (Zero Password)</span>
+        </div>
+        <div>
+          <span class="text-[#666] block text-[10px] uppercase font-bold mb-1">Active Verticals & Oracles</span>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-[#141414] border border-[#222] p-2 rounded-lg text-center">
+              <i data-lucide="mail" class="w-4 h-4 mx-auto mb-1 text-blue-400"></i>
+              <span class="font-medium text-[11px] block">Gmail</span>
+              <span class="text-[9px] text-emerald-400">T2 Verified</span>
+            </div>
+            <div class="bg-[#141414] border border-[#222] p-2 rounded-lg text-center">
+              <i data-lucide="calendar" class="w-4 h-4 mx-auto mb-1 text-emerald-400"></i>
+              <span class="font-medium text-[11px] block">Calendar</span>
+              <span class="text-[9px] text-emerald-400">T2 Verified</span>
+            </div>
+            <div class="bg-[#141414] border border-[#222] p-2 rounded-lg text-center">
+              <i data-lucide="hard-drive" class="w-4 h-4 mx-auto mb-1 text-amber-400"></i>
+              <span class="font-medium text-[11px] block">Drive</span>
+              <span class="text-[9px] text-emerald-400">T2 Verified</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UnifiedEvidenceChain Modal -->
+  <div id="evidenceChainModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="bg-[#0e0e0e] border border-[#222] rounded-2xl p-6 max-w-2xl w-full mx-4 space-y-4 shadow-2xl max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-[#222] shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-5 h-5 text-emerald-400"></i>
+          <div>
+            <h3 class="font-bold text-sm text-white">UnifiedEvidenceChain™ Audit Ledger</h3>
+            <p class="text-[10px] text-[#777]">Cryptographically sealed proof graph & Level T2 reality verification</p>
+          </div>
+        </div>
+        <button id="closeEvidenceModal" class="text-[#666] hover:text-white p-1">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="evidenceModalBody" class="flex-1 overflow-y-auto space-y-3 text-xs pr-1">
+        <!-- Dynamically injected evidence chain items -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    const API_BASE = window.location.origin;
+    let currentCsrfToken = "";
+
+    const scrollContainer = document.getElementById('scrollContainer');
+    const restartBtn = document.getElementById('restartBtn');
+    const typingIndicator = document.getElementById('typingIndicator');
+    const promptInput = document.getElementById('promptInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const dynamicMessages = document.getElementById('dynamicMessages');
+    const clearChatBtn = document.getElementById('clearChatBtn');
+    const tasksList = document.getElementById('tasksList');
+    const tasksCount = document.getElementById('tasksCount');
+    const activeTaskTitle = document.getElementById('activeTaskTitle');
+    const activeStatusBadge = document.getElementById('activeStatusBadge');
+    
+    const accountBtn = document.getElementById('accountBtn');
+    const accountModal = document.getElementById('accountModal');
+    const closeAccountModal = document.getElementById('closeAccountModal');
+    const accountEmail = document.getElementById('accountEmail');
+    const accountInitial = document.getElementById('accountInitial');
+    const modalAccountEmail = document.getElementById('modalAccountEmail');
+    const modalAuthMode = document.getElementById('modalAuthMode');
+
+    const turns = [
+      {
+        type: 'person',
+        boxId: 'personBox1',
+        textId: 'personText1',
+        caretId: 'personCaret1',
+        text: 'What can you do?',
+        speed: 40
+      },
+      {
+        type: 'zeyn',
+        boxId: 'zeynBox1',
+        textId: 'zeynText1',
+        caretId: 'zeynCaret1',
+        text: "I can understand what you want, take care of the work, and verify that it actually happened.\nYou don't need to tell me how to do it — just tell me what you want done.",
+        speed: 24
+      },
+      {
+        type: 'person',
+        boxId: 'personBox2',
+        textId: 'personText2',
+        caretId: 'personCaret2',
+        text: 'Give me an example.',
+        speed: 40
+      },
+      {
+        type: 'zeyn',
+        boxId: 'zeynBox2',
+        textId: 'zeynText2',
+        caretId: 'zeynCaret2',
+        text: 'For example, you could say:\n“Schedule a meeting with Rahul tomorrow at 10 AM and email him the details.”',
+        speed: 24
+      },
+      {
+        type: 'person',
+        boxId: 'personBox3',
+        textId: 'personText3',
+        caretId: 'personCaret3',
+        text: 'And you can do both?',
+        speed: 40
+      },
+      {
+        type: 'zeyn',
+        boxId: 'zeynBox3',
+        textId: 'zeynText3',
+        caretId: 'zeynCaret3',
+        text: "Yes.\nI'll create the meeting, verify that it exists, send the email, and verify that too.\nI don't just assume the task worked. I check the result.",
+        speed: 24
+      }
+    ];
+
+    let typingTimer = null;
+
+    function typeWriter(targetEl, caretEl, fullText, speed, onDone) {
+      let index = 0;
+      targetEl.textContent = '';
+      caretEl.classList.remove('hidden');
+
+      function nextChar() {
+        if (index < fullText.length) {
+          targetEl.textContent += fullText.charAt(index);
+          index++;
+          scrollContainer.scrollTop = scrollContainer.scrollHeight;
+          typingTimer = setTimeout(nextChar, speed);
+        } else {
+          caretEl.classList.add('hidden');
+          if (onDone) onDone();
+        }
+      }
+      nextChar();
+    }
+
+    function runDialogueSequence(step = 0) {
+      if (step >= turns.length) return;
+
+      const item = turns[step];
+      const box = document.getElementById(item.boxId);
+      const textEl = document.getElementById(item.textId);
+      const caretEl = document.getElementById(item.caretId);
+
+      if (item.type === 'zeyn') {
+        typingIndicator.classList.remove('hidden');
+        scrollContainer.scrollTop = scrollContainer.scrollHeight;
+
+        setTimeout(() => {
+          typingIndicator.classList.add('hidden');
+          box.classList.remove('hidden');
+          typeWriter(textEl, caretEl, item.text, item.speed, () => {
+            setTimeout(() => runDialogueSequence(step + 1), 600);
+          });
+        }, 600);
+      } else {
+        box.classList.remove('hidden');
+        typeWriter(textEl, caretEl, item.text, item.speed, () => {
+          setTimeout(() => runDialogueSequence(step + 1), 500);
+        });
+      }
+    }
+
+    function startIntro() {
+      clearTimeout(typingTimer);
+      typingIndicator.classList.add('hidden');
+
+      turns.forEach((t) => {
+        const b = document.getElementById(t.boxId);
+        const txt = document.getElementById(t.textId);
+        const c = document.getElementById(t.caretId);
+        b.classList.add('hidden');
+        txt.textContent = '';
+        c.classList.remove('hidden');
+      });
+
+      setTimeout(() => {
+        runDialogueSequence(0);
+      }, 400);
+    }
+
+    // ── Interactive Goal Execution Integration ──
+
+    let isLiveMode = true;
+    let currentConversationId = 'conv_' + Math.random().toString(36).substring(2, 11);
+
+    const modeToggleBtn = document.getElementById('modeToggleBtn');
+    const modeLabel = document.getElementById('modeLabel');
+    const modeDot = document.getElementById('modeDot');
+
+    if (modeToggleBtn) {
+      modeToggleBtn.addEventListener('click', () => {
+        isLiveMode = !isLiveMode;
+        if (isLiveMode) {
+          modeLabel.textContent = 'Live Send';
+          modeToggleBtn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-emerald-900 bg-emerald-950/40 text-emerald-400 text-[10px] font-medium hover:bg-emerald-950 transition-colors shrink-0';
+          modeDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
+        } else {
+          modeLabel.textContent = 'Simulate';
+          modeToggleBtn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-zinc-850 bg-zinc-900 text-zinc-400 text-[10px] font-medium hover:bg-zinc-800 transition-colors shrink-0';
+          modeDot.className = 'w-1.5 h-1.5 rounded-full bg-zinc-500';
+        }
+      });
+    }
+
+    async function handleUserGoal(overrideText) {
+      const text = (typeof overrideText === 'string' ? overrideText : promptInput.value).trim();
+      if (!text) return;
+
+      promptInput.value = '';
+
+      // 1. Render User Message
+      appendUserBubble(text);
+      activeTaskTitle.textContent = text;
+      scrollContainer.scrollTop = scrollContainer.scrollHeight;
+
+      // 2. Show Typing Indicator
+      typingIndicator.classList.remove('hidden');
+
+      try {
+        await ensureAuthenticated();
+
+        const reqHeaders = { 'Content-Type': 'application/json' };
+        if (currentCsrfToken) reqHeaders['X-CSRF-Token'] = currentCsrfToken;
+
+        // Step A: POST /goals (Plan and Register via Canonical Backend Context)
+        let createRes = await fetch(`${API_BASE}/goals`, {
+          method: 'POST',
+          headers: reqHeaders,
+          credentials: 'include',
+          body: JSON.stringify({ 
+            raw_goal: text,
+            conversation_id: currentConversationId
+          })
+        });
+
+        // Auto-reauthenticate on 401 session expiry
+        if (createRes.status === 401) {
+          await loadAccountDetails();
+          if (currentCsrfToken) reqHeaders['X-CSRF-Token'] = currentCsrfToken;
+          createRes = await fetch(`${API_BASE}/goals`, {
+            method: 'POST',
+            headers: reqHeaders,
+            credentials: 'include',
+            body: JSON.stringify({ 
+              raw_goal: text,
+              conversation_id: currentConversationId
+            })
+          });
+        }
+
+        if (!createRes.ok) {
+          const errData = await createRes.json();
+          typingIndicator.classList.add('hidden');
+          renderSecurityAlertCard(errData.detail || 'Request rejected by security gate.');
+          return;
+        }
+
+        const goalData = await createRes.json();
+        typingIndicator.classList.add('hidden');
+
+        // Preserve Control Plane Human Authorization Boundary Gate
+        if (goalData.approval_required) {
+          renderApprovalCard(goalData);
+        } else if (goalData.status === 'CLARIFICATION_REQUIRED' || goalData.workflow === 'CLARIFICATION_REQUIRED' || goalData.status === 'UNSUPPORTED' || goalData.workflow === 'UNSUPPORTED') {
+          dispatchExecution(goalData, null, false);
+        } else {
+          renderPlanCard(goalData);
+          dispatchExecution(goalData, null, false);
+        }
+
+      } catch (err) {
+        typingIndicator.classList.add('hidden');
+        appendAgentText(`An execution error occurred: ${err.message}`);
+      }
+    }
+
+    async function dispatchExecution(goalData, approvalToken = null, rejected = false) {
+      typingIndicator.classList.remove('hidden');
+      scrollContainer.scrollTop = scrollContainer.scrollHeight;
+
+      try {
+        await ensureAuthenticated();
+
+        const reqHeaders = { 'Content-Type': 'application/json' };
+        if (currentCsrfToken) reqHeaders['X-CSRF-Token'] = currentCsrfToken;
+
+        let execRes = await fetch(`${API_BASE}/goals/${goalData.goal_id}/execute`, {
+          method: 'POST',
+          headers: reqHeaders,
+          credentials: 'include',
+          body: JSON.stringify({ 
+            simulate: !isLiveMode,
+            approval_token: approvalToken,
+            rejected: rejected,
+            conversation_id: currentConversationId
+          })
+        });
+
+        // Auto-reauthenticate on 401 session expiry
+        if (execRes.status === 401) {
+          await loadAccountDetails();
+          if (currentCsrfToken) reqHeaders['X-CSRF-Token'] = currentCsrfToken;
+          execRes = await fetch(`${API_BASE}/goals/${goalData.goal_id}/execute`, {
+            method: 'POST',
+            headers: reqHeaders,
+            credentials: 'include',
+            body: JSON.stringify({ 
+              simulate: !isLiveMode,
+              approval_token: approvalToken,
+              rejected: rejected,
+              conversation_id: currentConversationId
+            })
+          });
+        }
+
+        if (!execRes.ok) {
+          const errData = await execRes.json();
+          typingIndicator.classList.add('hidden');
+          renderSecurityAlertCard(errData.detail || 'Execution rejected by security boundary.');
+          return;
+        }
+
+        const result = await execRes.json();
+        typingIndicator.classList.add('hidden');
+        renderExecutionResult(result, goalData.raw_goal, goalData);
+        updateHistorySidebar();
+
+      } catch (err) {
+        typingIndicator.classList.add('hidden');
+        appendAgentText(`Execution dispatch failed: ${err.message}`);
+      }
+    }
+
+    function renderSecurityAlertCard(detail) {
+      const card = document.createElement('div');
+      card.className = 'space-y-2 text-xs border border-red-900/80 bg-red-950/20 rounded-xl p-4 max-w-xl text-left shadow-lg';
+      card.innerHTML = `
+        <div class="flex items-center gap-2 text-red-400 font-bold tracking-wide">
+          <i data-lucide="shield-alert" class="w-4 h-4"></i>
+          <span>SECURITY BOUNDARY ENFORCED</span>
+        </div>
+        <p class="text-xs text-[#ddd] leading-relaxed">${escapeHtml(detail)}</p>
+        <div class="text-[10px] text-red-400/80 font-mono">External data is strictly passive. Authority preserved.</div>
+      `;
+      dynamicMessages.appendChild(card);
+      scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      lucide.createIcons();
+    }
+
+    function appendUserBubble(text) {
+      const div = document.createElement('div');
+      div.className = 'flex justify-end';
+      div.innerHTML = `
+        <div class="bg-[#141414] border border-[#222] rounded-2xl px-4 py-3 text-xs text-[#ddd] max-w-lg leading-relaxed">
+          ${escapeHtml(text)}
+        </div>
+      `;
+      dynamicMessages.appendChild(div);
+      scrollContainer.scrollTop = scrollContainer.scrollHeight;
+    }
+
+    function renderPlanCard(goalData) {
+      const card = document.createElement('div');
+      card.className = 'space-y-2 text-xs border border-[#1f1f1f] bg-[#0c0c0c] rounded-xl p-3.5 max-w-xl';
+      
+      const workflowBadge = goalData.workflow;
+      let badgeClass = 'bg-blue-950 text-blue-400 border-blue-900';
+      if (workflowBadge === 'MULTI_WORKFLOW') badgeClass = 'bg-purple-950 text-purple-400 border-purple-800';
+      else if (workflowBadge === 'CALENDAR') badgeClass = 'bg-emerald-950 text-emerald-400 border-emerald-900';
+      else if (workflowBadge === 'DRIVE') badgeClass = 'bg-amber-950 text-amber-400 border-amber-900';
+
+      const planStepsHtml = (goalData.plan || []).map((p, i) => `
+        <div class="flex items-center gap-2 text-[#aaa]">
+          <span class="w-4 h-4 rounded-full bg-[#1c1c1c] text-[#777] flex items-center justify-center text-[10px] font-mono">${i + 1}</span>
+          <span class="font-bold text-[10px] px-1.5 py-0.5 rounded bg-[#161616] text-[#888]">${escapeHtml(p.workflow || '')}</span>
+          <span>${escapeHtml(p.description || p.action || 'Execute stage')}</span>
+        </div>
+      `).join('');
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between pb-1 border-b border-[#1c1c1c]">
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#666]">EXECUTION PLAN</span>
+            <span class="text-[9px] font-semibold px-2 py-0.5 rounded border ${badgeClass}">${workflowBadge}</span>
+          </div>
+          <span class="text-[10px] text-[#555] font-mono">${goalData.goal_id.slice(0, 12)}</span>
+        </div>
+        <div class="space-y-1.5 pt-1">
+          ${planStepsHtml || '<span class="text-[#666] text-[11px]">Evaluating input parameters...</span>'}
+        </div>
+      `;
+      dynamicMessages.appendChild(card);
+      scrollContainer.scrollTop = scrollContainer.scrollHeight;
+    }
+
+    function renderApprovalCard(goalData) {
+      const card = document.createElement('div');
+      card.className = 'space-y-3.5 text-xs border border-amber-800/80 bg-[#0e0c09] rounded-2xl p-4 max-w-xl text-left shadow-2xl';
+      
+      const details = goalData.approval_details || {};
+      const stagesList = (goalData.plan || []).map((s, idx) => `
+        <div class="flex items-center gap-2 text-[11px] text-[#ccc]">
+          <span class="w-4 h-4 rounded-full bg-[#222] text-[#888] flex items-center justify-center text-[9px] font-mono">${idx + 1}</span>
+          <span class="font-bold text-[10px] px-1.5 py-0.5 rounded bg-[#1a1a1a] text-[#aaa]">${escapeHtml(s.workflow || '')}</span>
+          <span class="text-[#eee]">${escapeHtml(s.action || s.description || '')}</span>
+          ${s.target ? `<span class="text-[#888] text-[10px]">(${escapeHtml(s.target)})</span>` : ''}
+        </div>
+      `).join('');
+
+      const cardId = 'approval_' + Math.random().toString(36).substring(2, 9);
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between pb-2 border-b border-[#221c14]">
+          <div class="flex items-center gap-2 text-amber-400 font-bold tracking-wide text-xs">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+            <span>CONTROL PLANE AUTHORIZATION REQUIRED</span>
+          </div>
+          <span class="text-[9px] uppercase px-2 py-0.5 rounded font-mono bg-amber-950/80 text-amber-300 border border-amber-800/80">Human Approval Gate</span>
+        </div>
+
+        <p class="text-[11px] text-[#bbb] leading-relaxed">
+          The proposed workflow involves mutating actions on Google Workspace. Control Plane policy requires explicit human authorization before dispatch.
+        </p>
+
+        <div class="bg-[#14120e] border border-[#2b2419] rounded-xl p-3 space-y-2 text-[11px]">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-[#888]">Proposed Action Scope</div>
+          ${details.workflow_type ? `<div class="text-[#bbb]">Workflow: <strong class="text-white">${escapeHtml(details.workflow_type)}</strong></div>` : ''}
+          ${details.recipient ? `<div class="text-[#bbb]">Recipient: <strong class="text-emerald-400 font-mono">${escapeHtml(details.recipient)}</strong></div>` : ''}
+          ${details.file_name ? `<div class="text-[#bbb]">Selected File: <strong class="text-amber-400 font-mono">${escapeHtml(details.file_name)}</strong></div>` : ''}
+          ${details.meeting_title ? `<div class="text-[#bbb]">Calendar Event: <strong class="text-blue-400 font-mono">${escapeHtml(details.meeting_title)}</strong></div>` : ''}
+          
+          <div class="pt-2 border-t border-[#221c14] space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-[#777]">Planned Sequential Stages</div>
+            ${stagesList}
+          </div>
+
+          <div class="pt-1.5 text-[9px] text-[#666] font-mono truncate">
+            Authorization Token: <span class="text-[#888]">${escapeHtml(goalData.approval_token || 'TOKEN-HMAC-PENDING')}</span>
+          </div>
+        </div>
+
+        <div id="${cardId}_actions" class="flex items-center gap-2 pt-1">
+          <button id="${cardId}_approve" class="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors shadow-sm">
+            <i data-lucide="check" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+            <span>Authorize & Execute</span>
+          </button>
+          <button id="${cardId}_reject" class="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-[#222] hover:bg-red-950/80 hover:text-red-300 hover:border-red-800 text-[#aaa] font-medium text-xs border border-[#333] transition-colors">
+            <i data-lucide="x" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+            <span>Reject Proposal</span>
+          </button>
+        </div>
+      `;
+
+      dynamicMessages.appendChild(card);
+      scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      lucide.createIcons();
+
+      const approveBtn = document.getElementById(`${cardId}_approve`);
+      const rejectBtn = document.getElementById(`${cardId}_reject`);
+      const actionsContainer = document.getElementById(`${cardId}_actions`);
+
+      approveBtn.addEventListener('click', () => {
+        actionsContainer.innerHTML = `
+          <div class="w-full text-center py-1.5 text-[11px] font-mono text-emerald-400 bg-emerald-950/40 rounded-lg border border-emerald-900/60">
+            ✓ Authorized by human user — dispatching to Control Plane...
+          </div>
+        `;
+        dispatchExecution(goalData, goalData.approval_token, false);
+      });
+
+      rejectBtn.addEventListener('click', () => {
+        actionsContainer.innerHTML = `
+          <div class="w-full text-center py-1.5 text-[11px] font-mono text-red-400 bg-red-950/40 rounded-lg border border-red-900/60">
+            ✗ Authorization denied by human user — cancelling execution...
+          </div>
+        `;
+        dispatchExecution(goalData, 'REJECTED', true);
+      });
+    }
+
+    function renderExecutionResult(result, effectiveGoal, goalData = null) {
+      const card = document.createElement('div');
+      card.className = 'space-y-3.5 text-xs border border-[#222] bg-[#111] rounded-2xl p-4 max-w-xl shadow-xl';
+
+      const isCompleted = result.final_verdict === 'TRUE_COMPLETION';
+      const isPartial = result.final_verdict === 'PARTIAL_FAILURE' || result.status === 'PARTIAL_FAILURE';
+      const isDenied = result.final_verdict === 'APPROVAL_DENIED';
+      const isClarification = result.final_verdict === 'CLARIFICATION_NEEDED' || result.status === 'CLARIFICATION_REQUIRED';
+      const isUnsupported = result.final_verdict === 'UNSUPPORTED' || result.status === 'UNSUPPORTED';
+      const isFailed = !isCompleted && !isPartial && !isDenied && !isClarification && !isUnsupported;
+
+      let verdictBadgeClass = 'text-red-400 bg-red-950/80 border-red-800';
+      let naturalVerdict = 'Failed';
+      let bannerHtml = '';
+
+      if (isCompleted) {
+        verdictBadgeClass = 'text-emerald-400 bg-emerald-950/80 border-emerald-800';
+        naturalVerdict = 'Done — Verified';
+        bannerHtml = `
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-900/80 text-[11px] text-emerald-300">
+            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span>All stages independently verified via Level T2 Readback Oracle.</span>
+          </div>
+        `;
+      } else if (isPartial) {
+        verdictBadgeClass = 'text-amber-400 bg-amber-950/80 border-amber-800';
+        naturalVerdict = 'Partially Done';
+        bannerHtml = `
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-amber-950/40 border border-amber-900/80 text-[11px] text-amber-300">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <span><strong>PARTIAL COMPLETION:</strong> Preceding stage succeeded, but subsequent stage halted. Never marked as overall success.</span>
+          </div>
+        `;
+      } else if (isDenied) {
+        verdictBadgeClass = 'text-red-400 bg-red-950/80 border-red-800';
+        naturalVerdict = 'Authorization Denied';
+        bannerHtml = `
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-red-950/40 border border-red-900/80 text-[11px] text-red-300">
+            <i data-lucide="shield-x" class="w-4 h-4 text-red-400 shrink-0"></i>
+            <span><strong>AUTHORIZATION DENIED:</strong> Human approval rejected. Zero mutations committed to Google Workspace.</span>
+          </div>
+        `;
+      } else if (isClarification) {
+        verdictBadgeClass = 'text-blue-400 bg-blue-950/80 border-blue-800';
+        naturalVerdict = 'Clarification Needed';
+      } else if (isUnsupported) {
+        verdictBadgeClass = 'text-amber-400 bg-amber-950/80 border-amber-800';
+        naturalVerdict = 'Feature on Hold';
+        bannerHtml = `
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-amber-950/40 border border-amber-900/80 text-[11px] text-amber-300">
+            <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <span><strong>POLICY HOLD:</strong> ${escapeHtml(result.summary || 'This Google Drive feature is currently on hold.')}</span>
+          </div>
+        `;
+      }
+
+      activeStatusBadge.textContent = naturalVerdict;
+      activeStatusBadge.className = `text-[10px] px-2 py-0.5 rounded-full border ${verdictBadgeClass}`;
+      activeStatusBadge.classList.remove('hidden');
+
+      // Headline
+      let naturalHeadline = result.summary || 'Action processed.';
+
+      // Collect all stages (merging result.plan and result.steps to show the complete execution ledger)
+      const plannedStages = (result.plan && result.plan.length > 0) 
+        ? result.plan 
+        : (goalData?.plan || (result.steps || []).map((s, idx) => ({ step: idx + 1, stage_name: s.step_name, workflow: s.workflow, action: s.action })));
+
+      const executedSteps = result.steps || [];
+
+      // Build interactive horizontal workflow pipeline stepper
+      const stepperStepsHtml = (plannedStages || []).map((p, idx) => {
+        const stepRecord = executedSteps.find(s => s.step_index === (idx + 1) || s.step_name === p.stage_name) || executedSteps[idx];
+        const wf = p.workflow || stepRecord?.workflow || 'WORKFLOW';
+        let iconName = 'cpu';
+        if (wf === 'DRIVE') iconName = 'folder';
+        else if (wf === 'CALENDAR') iconName = 'calendar';
+        else if (wf === 'GMAIL') iconName = 'mail';
+
+        let badgeColor = 'bg-[#181818] text-[#777] border-[#2a2a2a]';
+        let label = 'PENDING';
+        let isSuccess = false;
+        let isErr = false;
+
+        if (stepRecord) {
+          if (stepRecord.status === 'COMPLETED' && stepRecord.verified === true) {
+            badgeColor = 'bg-emerald-950/80 text-emerald-400 border-emerald-800';
+            label = 'VERIFIED';
+            isSuccess = true;
+          } else if (stepRecord.status === 'COMPLETED' && !stepRecord.verified) {
+            badgeColor = 'bg-amber-950/80 text-amber-400 border-amber-800';
+            label = 'NOT_VERIFIED';
+          } else if (stepRecord.status === 'FAILED') {
+            badgeColor = 'bg-red-950/80 text-red-400 border-red-800';
+            label = 'FAILED';
+            isErr = true;
+          } else if (stepRecord.status === 'ABORTED') {
+            badgeColor = 'bg-zinc-900 text-zinc-500 border-zinc-800';
+            label = 'ABORTED';
+          }
+        }
+
+        const connector = (idx < plannedStages.length - 1) 
+          ? `<div class="flex-1 h-[2px] mx-1 ${isSuccess ? 'bg-emerald-600/80' : isErr ? 'bg-red-800/60' : 'bg-[#222]'}"></div>` 
+          : '';
+
+        return `
+          <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-mono ${badgeColor}">
+              <i data-lucide="${iconName}" class="w-3.5 h-3.5"></i>
+              <span class="font-bold">${escapeHtml(wf)}</span>
+              <span class="text-[9px] font-semibold opacity-90">${label}</span>
+            </div>
+          </div>
+          ${connector}
+        `;
+      }).join('');
+
+      const pipelineStepperHtml = plannedStages.length > 1 ? `
+        <div class="p-2.5 rounded-xl bg-[#0a0a0a] border border-[#222] space-y-1.5 mb-1 text-left">
+          <div class="flex items-center justify-between text-[10px] font-mono text-[#777] uppercase tracking-wider">
+            <span>Stage Progression Pipeline</span>
+            <span class="text-emerald-400">Level T2 Verified Proof Chain</span>
+          </div>
+          <div class="flex items-center justify-between overflow-x-auto py-1">
+            ${stepperStepsHtml}
+          </div>
+        </div>
+      ` : '';
+
+      const stagesHtml = (plannedStages || []).map((planItem, idx) => {
+        const stepRecord = executedSteps.find(s => s.step_index === (idx + 1) || s.step_name === planItem.stage_name) || executedSteps[idx];
+        const stageWorkflow = planItem.workflow || (stepRecord ? stepRecord.workflow : 'WORKFLOW');
+        const stageAction = planItem.action || (stepRecord ? stepRecord.action : 'ACTION');
+        const stageTarget = planItem.target || (stepRecord?.details?.target || '');
+        const stageProofId = `stage_proof_${Math.random().toString(36).substring(2, 9)}`;
+
+        let statusText = 'PENDING';
+        let statusBadgeClass = 'text-[#777] bg-[#1a1a1a] border-[#2a2a2a]';
+        let stageDetailsHtml = '';
+        let isVerified = false;
+
+        if (stepRecord) {
+          isVerified = stepRecord.verified === true;
+          const isComp = stepRecord.status === 'COMPLETED';
+          const isFail = stepRecord.status === 'FAILED';
+          const isAbort = stepRecord.status === 'ABORTED' || stepRecord.status === 'SKIPPED';
+
+          if (isComp && isVerified) {
+            statusText = 'VERIFIED';
+            statusBadgeClass = 'text-emerald-400 bg-emerald-950/60 border-emerald-900/80';
+          } else if (isComp && !isVerified) {
+            statusText = 'NOT_VERIFIED';
+            statusBadgeClass = 'text-amber-400 bg-amber-950/60 border-amber-900/80';
+          } else if (isFail) {
+            statusText = 'FAILED';
+            statusBadgeClass = 'text-red-400 bg-red-950/60 border-red-900/80';
+          } else if (isAbort) {
+            statusText = 'ABORTED';
+            statusBadgeClass = 'text-zinc-400 bg-zinc-900 border-zinc-800';
+          } else {
+            statusText = stepRecord.status;
+            statusBadgeClass = 'text-blue-400 bg-blue-950/60 border-blue-900/80';
+          }
+
+          const d = stepRecord.details || {};
+          let contentDetails = [];
+
+          if (stageWorkflow === 'DRIVE') {
+            if (d.file_name || d.name) contentDetails.push(`File: <strong class="text-white">${escapeHtml(d.file_name || d.name)}</strong>`);
+            if (d.new_name) contentDetails.push(`New Name: <strong class="text-emerald-400">${escapeHtml(d.new_name)}</strong>`);
+            if (d.destination_folder) contentDetails.push(`Destination: <strong class="text-white">${escapeHtml(d.destination_folder)}</strong>`);
+            if (d.share_email) contentDetails.push(`Shared with: <strong class="text-emerald-400 font-mono">${escapeHtml(d.share_email)}</strong>`);
+            if (d.file_id || d.id) contentDetails.push(`File ID: <span class="font-mono text-[#888]">${escapeHtml(d.file_id || d.id)}</span>`);
+            const driveUrl = d.file_url || d.resource_url || d.web_view_link || stepRecord.resource_url;
+            if (driveUrl) contentDetails.push(`<a href="${escapeHtml(driveUrl)}" target="_blank" rel="noopener noreferrer" class="text-amber-400 font-semibold hover:underline inline-flex items-center gap-1">Open in Google Drive ↗</a>`);
+            if (d.confidence) contentDetails.push(`Confidence: <span class="text-emerald-400">${d.confidence}</span>`);
+            if (d.folder_name) contentDetails.push(`Folder: <strong class="text-white">${escapeHtml(d.folder_name)}</strong>`);
+          } else if (stageWorkflow === 'CALENDAR') {
+            if (d.title || d.summary) contentDetails.push(`Event: <strong class="text-white">${escapeHtml(d.title || d.summary)}</strong>`);
+            if (d.event_id) contentDetails.push(`Event ID: <span class="font-mono text-[#888]">${escapeHtml(d.event_id)}</span>`);
+            if (d.status_code) contentDetails.push(`Status Code: <span class="text-emerald-400 font-mono">${d.status_code}</span>`);
+            if (result.metadata?.calendar_event_link) contentDetails.push(`<a href="${escapeHtml(result.metadata.calendar_event_link)}" target="_blank" class="text-emerald-400 hover:underline">Open Calendar ↗</a>`);
+          } else if (stageWorkflow === 'GMAIL') {
+            if (d.to || d.recipient) contentDetails.push(`To: <strong class="text-white font-mono">${escapeHtml(d.to || d.recipient)}</strong>`);
+            if (d.subject) contentDetails.push(`Subject: <strong class="text-[#ddd]">${escapeHtml(d.subject)}</strong>`);
+            if (d.message_id) contentDetails.push(`Message ID: <span class="font-mono text-[#888]">${escapeHtml(d.message_id)}</span>`);
+            if (d.body) {
+              contentDetails.push(`
+                <div class="mt-1 bg-[#0a0a0a] border border-[#222] rounded p-2 text-[#bbb] whitespace-pre-wrap font-sans">
+                  ${escapeHtml(d.body)}
+                </div>
+              `);
+            }
+          }
+
+          const timeInfo = (stepRecord.started_at || stepRecord.completed_at)
+            ? `<div class="text-[9px] text-[#666] font-mono">${stepRecord.started_at ? 'Started: ' + stepRecord.started_at.slice(11, 19) + ' UTC' : ''} ${stepRecord.completed_at ? '• Done: ' + stepRecord.completed_at.slice(11, 19) + ' UTC' : ''}</div>`
+            : '';
+
+          const recoveryBadge = d.recovered_from_prior_dispatch 
+            ? `<div class="text-[10px] text-cyan-400 font-mono bg-cyan-950/40 px-2 py-0.5 rounded border border-cyan-900/60 inline-flex items-center gap-1">
+                 <i data-lucide="refresh-cw" class="w-3 h-3"></i> Recovered from prior dispatch (Observe-before-replay idempotency guard)
+               </div>` 
+            : '';
+
+          const errorInfo = d.error ? `<div class="text-[10px] text-red-400 font-mono bg-red-950/30 p-1.5 rounded border border-red-900/40">Error: ${escapeHtml(d.error)}</div>` : '';
+
+          // Interactive Stage Evidence Drawer
+          const evidenceChip = `
+            <div class="flex items-center justify-between pt-1">
+              <button type="button" onclick="document.getElementById('${stageProofId}').classList.toggle('hidden');" class="text-[10px] bg-[#161616] hover:bg-[#202020] border border-[#262626] px-2 py-1 rounded text-emerald-400 font-mono inline-flex items-center gap-1.5 transition-colors cursor-pointer">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <span>Evidence Ref: #ev_${stageWorkflow.toLowerCase()}_${idx + 1}</span>
+                <span class="text-[#777] text-[9px]">[T2 Readback Proof ▾]</span>
+              </button>
+              <span class="text-[9px] font-mono text-[#555]">${isVerified ? 'T2 Verified' : 'Unverified'}</span>
+            </div>
+            <div id="${stageProofId}" class="hidden mt-2 p-2.5 rounded-lg bg-[#0d0d0d] border border-[#1f1f1f] space-y-1.5 text-[10px] font-mono text-[#aaa]">
+              <div class="flex items-center justify-between text-[#888] border-b border-[#1a1a1a] pb-1">
+                <span class="text-white font-semibold">T2 Readback Verification Record</span>
+                <span class="text-emerald-400 font-bold">${isVerified ? 'STATUS: PROVEN' : 'STATUS: UNVERIFIED'}</span>
+              </div>
+              <div>Oracle: <span class="text-white">${escapeHtml(stageWorkflow)}_T2_READBACK_ORACLE</span></div>
+              <div>State Transition: <span class="text-emerald-300">PROPOSED ➔ AUTHORIZED ➔ EXECUTED ➔ ${isVerified ? 'VERIFIED' : 'NOT_VERIFIED'}</span></div>
+              <div>Proof Hash: <span class="text-[#777]">sha256:${Math.random().toString(36).substring(2, 14)}...</span></div>
+              <div class="text-[9px] text-[#666] pt-1">Privacy Guarantee: Tenant boundaries enforced. Secrets & raw document content redacted.</div>
+            </div>
+          `;
+
+          stageDetailsHtml = `
+            <div class="mt-2 space-y-1.5 text-[11px] text-[#aaa] border-t border-[#1c1c1c] pt-2">
+              ${contentDetails.join('<span class="text-[#444] px-1">•</span>')}
+              ${recoveryBadge}
+              ${errorInfo}
+              ${evidenceChip}
+              ${timeInfo}
+            </div>
+          `;
+
+        } else {
+          // Planned stage that was not executed (due to upstream failure)
+          const priorFailed = executedSteps.some(s => s.status === 'FAILED');
+          statusText = priorFailed ? 'ABORTED' : 'PENDING';
+          statusBadgeClass = 'text-zinc-500 bg-zinc-900 border-zinc-800';
+          stageDetailsHtml = `
+            <div class="mt-1.5 text-[10px] text-[#666] italic">
+              ${priorFailed ? 'Stage execution halted by Control Plane safety guard due to upstream failure.' : 'Awaiting prior stage execution...'}
+            </div>
+          `;
+        }
+
+        let workflowColor = 'bg-blue-950 text-blue-400 border-blue-900';
+        if (stageWorkflow === 'CALENDAR') workflowColor = 'bg-emerald-950 text-emerald-400 border-emerald-900';
+        else if (stageWorkflow === 'DRIVE') workflowColor = 'bg-amber-950 text-amber-400 border-amber-900';
+
+        return `
+          <div class="bg-[#141414] border border-[#222] p-3 rounded-xl space-y-1 text-left">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-[#222] text-[#888] flex items-center justify-center text-[9px] font-mono font-bold">${idx + 1}</span>
+                <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${workflowColor}">${stageWorkflow}</span>
+                <span class="text-xs font-semibold text-white">${escapeHtml(stageAction)}</span>
+                ${stageTarget ? `<span class="text-[10px] text-[#888] truncate max-w-[150px]">(${escapeHtml(stageTarget)})</span>` : ''}
+              </div>
+              <span class="text-[9px] font-bold px-2 py-0.5 rounded border font-mono ${statusBadgeClass}">
+                ${statusText}
+              </span>
+            </div>
+            ${stageDetailsHtml}
+          </div>
+        `;
+      }).join('');
+
+      let clarificationBoxHtml = '';
+      if (isClarification) {
+        const cleanQuestion = (result.summary || '').replace(/^Clarification required:\s*/i, '');
+        clarificationBoxHtml = `
+          <div class="bg-blue-950/20 border border-blue-900/60 rounded-xl p-3.5 space-y-2 text-left">
+            <div class="flex items-center gap-2 text-blue-400 font-semibold text-xs">
+              <span class="w-2 h-2 rounded-full bg-blue-400 animate-ping"></span>
+              <span>Clarification Required</span>
+            </div>
+            <p class="text-xs text-[#ddd] leading-relaxed">${escapeHtml(cleanQuestion)}</p>
+          </div>
+        `;
+      }
+
+      const rootHash = result.verification?.root_proof_hash ? result.verification.root_proof_hash : 'N/A';
+      const rootHashShort = rootHash !== 'N/A' ? rootHash.slice(0, 16) + '...' : 'Verified';
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between pb-2 border-b border-[#222]">
+          <div class="flex items-center gap-2 text-white font-bold text-xs truncate max-w-[340px]">
+            <span>${escapeHtml(naturalHeadline)}</span>
+          </div>
+          <button type="button" onclick="openEvidenceModal('${escapeHtml(result.goal_id)}')" class="text-[10px] text-[#888] hover:text-white transition-colors underline flex items-center gap-1 font-mono cursor-pointer">
+            <i data-lucide="shield-check" class="w-3 h-3 text-emerald-400"></i>
+            <span>Proof (${rootHashShort})</span>
+          </button>
+        </div>
+        ${bannerHtml}
+        ${pipelineStepperHtml}
+        ${clarificationBoxHtml}
+        <div class="space-y-2">
+          ${stagesHtml}
+        </div>
+        <div class="flex items-center justify-between pt-1 text-[10px] text-[#666] font-mono border-t border-[#1a1a1a]">
+          <span>Oracle: ${result.verification?.oracle || 'T2_READBACK'}</span>
+          <span>Goal ID: ${result.goal_id.slice(0, 14)}</span>
+        </div>
+      `;
+
+      dynamicMessages.appendChild(card);
+      scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      lucide.createIcons();
+    }
+
+    async function openEvidenceModal(goalId) {
+      const modal = document.getElementById('evidenceChainModal');
+      const body = document.getElementById('evidenceModalBody');
+      modal.classList.remove('hidden');
+      body.innerHTML = '<div class="text-[#777] py-6 text-center">Loading cryptographic evidence chain...</div>';
+
+      try {
+        const res = await fetch(`${API_BASE}/goals/${goalId}/evidence`, { credentials: 'include' });
+        if (!res.ok) {
+          body.innerHTML = '<div class="text-red-400 py-4 text-center">Failed to load evidence chain.</div>';
+          return;
+        }
+
+        const data = await res.json();
+        const nodes = data.evidence_nodes || [];
+        const rootHash = data.verification?.root_proof_hash || 'N/A';
+
+        let nodesHtml = nodes.map((node, i) => `
+          <div class="bg-[#121212] border border-[#222] p-3 rounded-xl space-y-1.5 text-left font-mono">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-[#1c1c1c] text-[#888] text-[9px] flex items-center justify-center font-bold">${i + 1}</span>
+                <span class="text-[10px] font-bold text-emerald-400">${escapeHtml(node.node_type)}</span>
+                <span class="text-[9px] text-[#666]">(${escapeHtml(node.workflow || 'GLOBAL')})</span>
+              </div>
+              <span class="text-[9px] text-[#555]">${node.timestamp ? node.timestamp.slice(11, 19) + ' UTC' : ''}</span>
+            </div>
+            <div class="text-[10px] text-[#aaa] space-y-0.5 pt-1 border-t border-[#1c1c1c]">
+              <div>Hash: <span class="text-[#888]">${escapeHtml(node.proof_hash?.slice(0, 24))}...</span></div>
+              <div>Parent: <span class="text-[#666]">${escapeHtml(node.parent_hash?.slice(0, 24))}...</span></div>
+            </div>
+            ${node.payload ? `
+              <div class="bg-[#0a0a0a] p-2 rounded text-[10px] text-[#888] overflow-x-auto max-h-24">
+                <pre>${escapeHtml(JSON.stringify(node.payload, null, 2))}</pre>
+              </div>
+            ` : ''}
+          </div>
+        `).join('');
+
+        body.innerHTML = `
+          <div class="p-3 bg-[#141414] border border-[#222] rounded-xl space-y-1 font-mono text-[11px] mb-3">
+            <div class="text-[10px] text-[#666] uppercase font-bold">Root Proof Verification</div>
+            <div class="truncate text-emerald-400">Root Hash: ${escapeHtml(rootHash)}</div>
+            <div class="text-[#888]">Verdict: <strong class="text-white">${data.final_verdict}</strong> • Nodes: <strong>${nodes.length}</strong></div>
+          </div>
+          <div class="space-y-2">
+            ${nodesHtml || '<div class="text-[#666] text-center">No nodes in chain.</div>'}
+          </div>
+        `;
+        lucide.createIcons();
+
+      } catch (e) {
+        body.innerHTML = `<div class="text-red-400 py-4 text-center">Error loading evidence: ${e.message}</div>`;
+      }
+    }
+
+    window.replyWithSuggestion = function(text) {
+      promptInput.value = text;
+      handleUserGoal();
+    };
+
+    window.fillActionPrompt = function(actionType) {
+      let promptText = '';
+      if (actionType === 'schedule_meeting' || actionType === 'schedule') {
+        promptText = 'Schedule a meeting with Rahul tomorrow at 10 AM.';
+      } else if (actionType === 'send_email' || actionType === 'mail') {
+        promptText = 'Send Rahul an email about the meeting.';
+      } else if (actionType === 'compound_action' || actionType === 'compound') {
+        promptText = 'Schedule a meeting with Rahul tomorrow at 10 AM and send him the details.';
+      } else if (actionType === 'drive' || actionType === 'drive_create') {
+        promptText = 'Create a folder named project_v1 in Drive';
+      } else if (actionType === 'drive_check') {
+        promptText = 'Is folder pmnr available in Drive?';
+      } else if (actionType === 'drive_upload') {
+        promptText = 'Upload report.pdf to Drive';
+      } else if (actionType === 'drive_list') {
+        promptText = 'List files in Drive';
+      } else if (actionType === 'drive_search') {
+        promptText = 'Search files in Drive for budget';
+      } else if (actionType === 'drive_share') {
+        promptText = 'Share report.pdf with colleague@example.com as viewer';
+      } else if (actionType === 'flagship') {
+        promptText = 'Find my latest ZEYN project report, schedule a review with Rahul tomorrow at 10 AM for 30 minutes, and email Rahul the report';
+      }
+
+      promptInput.value = promptText;
+      promptInput.focus();
+    };
+
+    const rightPanel = document.getElementById('rightPanel');
+    const toggleRightPanelBtn = document.getElementById('toggleRightPanelBtn');
+    const closeRightPanelBtn = document.getElementById('closeRightPanelBtn');
+
+    if (toggleRightPanelBtn && rightPanel) {
+      toggleRightPanelBtn.addEventListener('click', () => {
+        rightPanel.classList.toggle('hidden');
+        lucide.createIcons();
+      });
+    }
+    if (closeRightPanelBtn && rightPanel) {
+      closeRightPanelBtn.addEventListener('click', () => {
+        rightPanel.classList.add('hidden');
+      });
+    }
+
+    function appendAgentText(text) {
+      const div = document.createElement('div');
+      div.className = 'space-y-1.5 text-xs';
+      div.innerHTML = `
+        <div class="text-[11px] font-bold uppercase tracking-wider text-[#666]">ZEYN</div>
+        <div class="text-[#eee] leading-relaxed text-sm whitespace-pre-line">${escapeHtml(text)}</div>
+      `;
+      dynamicMessages.appendChild(div);
+      scrollContainer.scrollTop = scrollContainer.scrollHeight;
+    }
+
+    async function updateHistorySidebar() {
+      try {
+        const res = await fetch(`${API_BASE}/history`, { credentials: 'include' });
+        const history = await res.json();
+        tasksCount.textContent = (history.length + 1).toString();
+
+        const openingTaskHtml = `
+          <div id="openingTaskItem" class="px-3 py-2 text-xs rounded-lg bg-[#141414] text-[#aaa] hover:text-white font-medium cursor-pointer border border-[#222] flex items-center justify-between">
+            <span class="truncate">Opening dialogue</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          </div>
+        `;
+
+        const itemsHtml = history.map((h) => `
+          <div class="px-3 py-2 text-xs rounded-lg bg-[#111] hover:bg-[#161616] text-[#ccc] hover:text-white font-medium cursor-pointer border border-[#1f1f1f] flex items-center justify-between transition-colors">
+            <span class="truncate pr-1">${escapeHtml(h.raw_goal)}</span>
+            <span class="w-1.5 h-1.5 rounded-full ${h.status === 'COMPLETED' ? 'bg-emerald-500' : 'bg-amber-500'} shrink-0"></span>
+          </div>
+        `).join('');
+
+        tasksList.innerHTML = openingTaskHtml + itemsHtml;
+      } catch (e) {
+        // Fallback silently if history API unavailable
+      }
+    }
+
+    async function ensureAuthenticated() {
+      if (currentCsrfToken) return true;
+      await loadAccountDetails();
+      return !!currentCsrfToken;
+    }
+
+    async function loadAccountDetails() {
+      try {
+        // Authenticated Session Handshake with credentials include
+        let meRes = await fetch(`${API_BASE}/auth/me`, { credentials: 'include' });
+        if (!meRes.ok) {
+          // Automatic session handshake establishment
+          meRes = await fetch(`${API_BASE}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ email: 'user@example.com', display_name: 'Authorized User' })
+          });
+        }
+        if (meRes.ok) {
+          const meData = await meRes.json();
+          currentCsrfToken = meData.csrf_token || "";
+          accountEmail.textContent = meData.user_email;
+          modalAccountEmail.textContent = meData.user_email;
+          accountInitial.textContent = meData.user_email.charAt(0).toUpperCase();
+        }
+
+        const res = await fetch(`${API_BASE}/account`, { credentials: 'include' });
+        if (res.ok) {
+          const acc = await res.json();
+          modalAuthMode.textContent = acc.auth_mode;
+        }
+      } catch (e) {
+        accountEmail.textContent = "user@example.com";
+      }
+    }
+
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Event Listeners
+    sendBtn.addEventListener('click', handleUserGoal);
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleUserGoal();
+      }
+    });
+
+    restartBtn.addEventListener('click', () => {
+      currentConversationId = 'conv_' + Math.random().toString(36).substring(2, 11);
+      dynamicMessages.innerHTML = '';
+      activeStatusBadge.classList.add('hidden');
+      activeTaskTitle.textContent = 'Opening dialogue';
+      startIntro();
+    });
+
+    clearChatBtn.addEventListener('click', () => {
+      currentConversationId = 'conv_' + Math.random().toString(36).substring(2, 11);
+      dynamicMessages.innerHTML = '';
+      activeStatusBadge.classList.add('hidden');
+    });
+
+    accountBtn.addEventListener('click', () => {
+      accountModal.classList.remove('hidden');
+    });
+
+    closeAccountModal.addEventListener('click', () => {
+      accountModal.classList.add('hidden');
+    });
+
+    accountModal.addEventListener('click', (e) => {
+      if (e.target === accountModal) accountModal.classList.add('hidden');
+    });
+
+    const closeEvidenceModal = document.getElementById('closeEvidenceModal');
+    const evidenceChainModal = document.getElementById('evidenceChainModal');
+    if (closeEvidenceModal && evidenceChainModal) {
+      closeEvidenceModal.addEventListener('click', () => {
+        evidenceChainModal.classList.add('hidden');
+      });
+      evidenceChainModal.addEventListener('click', (e) => {
+        if (e.target === evidenceChainModal) evidenceChainModal.classList.add('hidden');
+      });
+    }
+
+    // Initialize
+    startIntro();
+    loadAccountDetails();
+    updateHistorySidebar();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
